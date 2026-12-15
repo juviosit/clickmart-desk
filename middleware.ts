@@ -13,8 +13,10 @@ export async function middleware(req: NextRequest) {
       },
     },
   });
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user && !req.nextUrl.pathname.startsWith('/login') && !req.nextUrl.pathname.startsWith('/setup') && !req.nextUrl.pathname.startsWith('/api/woo-webhook')) {
+  // Cookie check only (no network round trip). Every page and action re-verifies the user on the server.
+  const { data: { session } } = await supabase.auth.getSession();
+  const user = session?.user;
+  if (!user && !req.nextUrl.pathname.startsWith('/login') && !req.nextUrl.pathname.startsWith('/setup') && !req.nextUrl.pathname.startsWith('/api/woo-webhook') && !req.nextUrl.pathname.startsWith('/api/cron/')) {
     const url = req.nextUrl.clone();
     url.pathname = '/login';
     return NextResponse.redirect(url);

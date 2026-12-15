@@ -1,0 +1,4 @@
+{
+  "regions": ["syd1"],
+  "crons": [{ "path": "/api/cron/woo-sync", "schedule": "30 20 * * *" }]
+}
