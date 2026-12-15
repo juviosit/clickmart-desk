@@ -5,13 +5,13 @@ import { fmt, rangeFor, summarize } from '@/lib/calc';
 import Pills, { methodClass } from '@/components/Pills';
 
 export default async function Overview({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
-  const { profile } = await requireSession();
+  const { profile, user } = await requireSession();
   const owner = profile.role === 'owner';
   const months = await getMonths();
   const { p: pp } = await searchParams;
   const p = pp ?? months[0] ?? 'all';
   const range = rangeFor(p);
-  const [settings, orders, expenses] = await Promise.all([getSettings(), getOrders(range), getExpenses(range)]);
+  const [settings, orders, expenses] = await Promise.all([getSettings(), getOrders(range), getExpenses(range, owner ? undefined : user.id)]);
   const t = summarize(orders, expenses, settings);
   const title = p === 'all' ? 'All time' : new Date(p + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 
@@ -21,7 +21,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         <div>
           <div className="eyebrow">Overview · {title}</div>
           <h1>{owner ? 'How the business is doing' : 'Sales this period'}</h1>
-          <p>{t.orderCount} orders · LKR {fmt(t.invoiced)} invoiced to customers</p>
+          <p>{t.orderCount} online orders · LKR {fmt(t.invoiced)} invoiced · {t.cashCount} cash sales on top</p>
         </div>
         <Link href="/sales/new" className="btn">+ New sale</Link>
       </div>
@@ -40,6 +40,14 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           <div className="card stat ac"><div className="l">Your reimbursements</div><div className="v">{fmt(t.partnerPaid)}</div><div className="s">expenses you paid</div></div>
         </div>
       )}
+      <div className="card" style={{ marginTop: 16 }}>
+        <div className="eyebrow">Cash sales · tracked separately, not part of the split</div>
+        <div className="grid g3" style={{ marginTop: 8 }}>
+          <div><div className="m">Cash sales</div><div style={{ fontSize: 22, fontWeight: 700 }}>{t.cashCount}</div></div>
+          <div><div className="m">Cash collected</div><div style={{ fontSize: 22, fontWeight: 700 }}>{fmt(t.cashCollected)}</div></div>
+          {owner && <div><div className="m">Cash revenue (price − cost)</div><div style={{ fontSize: 22, fontWeight: 700 }}>{fmt(t.cashRevenue)}</div></div>}
+        </div>
+      </div>
       <div className="bar"><h2>Latest sales</h2><Link href={`/sales?p=${p}`} className="btn ghost sm">View all</Link></div>
       <div className="card" style={{ padding: 6 }}>
         <table className="t"><thead><tr><th>Date</th><th>Ref</th><th>Product</th><th>Method</th><th className="r">Invoice</th></tr></thead>

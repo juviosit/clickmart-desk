@@ -3,12 +3,13 @@ import { requireOwner } from '@/lib/auth';
 import { admin } from '@/lib/supabase/admin';
 import { getExpenses, getOrders, getSettings } from '@/lib/data';
 import { fmt, summarize } from '@/lib/calc';
-import { generatePayout, markPaid } from '@/app/actions';
+import { generatePayout, markPaid, markBalancePaid } from '@/app/actions';
 
 export default async function Payouts({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; new?: string }> }) {
   await requireOwner();
   const q = await searchParams;
   const { data: list } = await admin().from('payouts').select('*').order('created_at', { ascending: false });
+  const { data: balances } = await admin().from('balances').select('*').order('created_at');
   const settings = await getSettings();
   const now = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Colombo' });
   const from = q.from || now.slice(0, 7) + '-01'; const to = q.to || now;
@@ -18,6 +19,17 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
     <>
       <div className="hero"><div><div className="eyebrow">Payouts</div><h1>{settings.partnerName}&apos;s statement</h1><p>Pick a period, check the numbers, then generate the PDF.</p></div></div>
       {q.new && <div className="note ok" style={{ marginBottom: 14 }}>Statement created. <a href={`/api/payout-pdf?id=${q.new}`} target="_blank"><b>Open PDF</b></a></div>}
+      {(balances ?? []).map((b: any) => (
+        <div className="card" key={b.id} style={{ marginBottom: 16 }}>
+          <div className="eyebrow">{b.label}</div>
+          <div className="row" style={{ alignItems: 'center', gap: 28, flexWrap: 'wrap' }}>
+            <div><div className="m">To pay {settings.partnerName}</div><div style={{ fontSize: 26, fontWeight: 800 }}>LKR {fmt(Number(b.partner_amount))}</div></div>
+            <div><div className="m">Your share</div><div style={{ fontSize: 26, fontWeight: 800 }}>LKR {fmt(Number(b.owner_amount))}</div></div>
+            <div>{b.paid_at ? <span className="chip ok">paid</span> : <form action={markBalancePaid}><input type="hidden" name="id" value={b.id} /><button className="btn">Mark {settings.partnerName} paid</button></form>}</div>
+          </div>
+          {b.note && <div className="note" style={{ marginTop: 10 }}>{b.note}</div>}
+        </div>
+      ))}
       <div className="grid g2" style={{ alignItems: 'start' }}>
         <div className="card">
           <form method="get" className="row" style={{ alignItems: 'flex-end' }}>
@@ -26,7 +38,7 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
             <div className="field"><button className="btn ghost">Preview</button></div>
           </form>
           <table className="t"><tbody>
-            <tr><td className="m">Orders</td><td className="r">{t.orderCount}</td></tr>
+            <tr><td className="m">Online orders (cash sales are separate)</td><td className="r">{t.orderCount}</td></tr>
             <tr><td className="m">Revenue (price − cost)</td><td className="r">{fmt(t.revenue)}</td></tr>
             <tr><td className="m">Expenses</td><td className="r">− {fmt(t.expensesTotal)}</td></tr>
             <tr><td className="m">To split</td><td className="r">{fmt(t.pool)}</td></tr>

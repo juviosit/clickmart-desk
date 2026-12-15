@@ -17,6 +17,7 @@ export type Order = {
 export type Expense = {
   id: string; expense_date: string; description: string; category: string | null; amount: number; quantity: number;
   paid_by: 'company' | 'owner' | 'partner'; created_at: string;
+  reference?: string | null; has_receipt?: boolean; created_by?: string | null;
 };
 
 export const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -33,7 +34,13 @@ export function invoiceFor(price: number, method: string, s: Settings, delivery 
 
 export const expenseTotal = (e: Expense) => r2(num(e.amount) * (num(e.quantity) || 1));
 
-export function summarize(orders: Order[], expenses: Expense[], s: Settings) {
+export const isCash = (o: { payment_method: string }) => o.payment_method === 'Cash';
+
+export function summarize(all: Order[], expenses: Expense[], s: Settings) {
+  const cash = all.filter(isCash);
+  const orders = all.filter((o) => !isCash(o));
+  const cashCollected = r2(cash.reduce((a, o) => a + num(o.invoice_amount), 0));
+  const cashRevenue = r2(cash.reduce((a, o) => a + (num(o.selling_price) - num(o.cost)), 0));
   const revenue = r2(orders.reduce((a, o) => a + (num(o.selling_price) - num(o.cost)), 0));
   const fees = r2(orders.reduce((a, o) => a + (num(o.selling_price) * num(o.fee_rate)) / 100, 0));
   const invoiced = r2(orders.reduce((a, o) => a + num(o.invoice_amount), 0));
@@ -42,7 +49,7 @@ export function summarize(orders: Order[], expenses: Expense[], s: Settings) {
   const pool = r2(revenue - expensesTotal);
   const partnerShare = r2((pool * s.partnerShare) / 100);
   return {
-    orderCount: orders.length, revenue, fees, invoiced, expensesTotal, partnerPaid, pool,
+    orderCount: orders.length, cashCount: cash.length, cashCollected, cashRevenue, revenue, fees, invoiced, expensesTotal, partnerPaid, pool,
     partnerShare, partnerTotal: r2(partnerShare + partnerPaid), ownerTotal: r2(pool - partnerShare),
   };
 }

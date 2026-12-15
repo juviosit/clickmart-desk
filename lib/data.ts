@@ -14,8 +14,9 @@ export async function getOrders(range: { from?: string; to?: string } = {}) {
   const { data } = await q;
   return (data ?? []) as Order[];
 }
-export async function getExpenses(range: { from?: string; to?: string } = {}) {
-  let q = admin().from('expenses').select('*').order('expense_date', { ascending: false }).order('created_at', { ascending: false });
+export async function getExpenses(range: { from?: string; to?: string } = {}, createdBy?: string) {
+  let q = admin().from('expenses').select('id,expense_date,description,category,amount,quantity,paid_by,created_at,created_by,reference,has_receipt').order('expense_date', { ascending: false }).order('created_at', { ascending: false });
+  if (createdBy) q = q.eq('created_by', createdBy);
   if (range.from) q = q.gte('expense_date', range.from);
   if (range.to) q = q.lte('expense_date', range.to);
   const { data } = await q;

@@ -24,7 +24,7 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
               <td className="m">{o.order_date}</td><td>{o.order_ref}</td>
               <td>{o.product_url ? <a href={o.product_url} target="_blank">{o.product_name}</a> : o.product_name}
                 {o.woo_order_id && <span className="chip ok" style={{ marginLeft: 8 }}>on site</span>}</td>
-              <td><span className={`chip ${methodClass(o.payment_method)}`}>{o.payment_method}</span></td>
+              <td><span className={`chip ${methodClass(o.payment_method)}`}>{o.payment_method}</span>{o.payment_method === 'Cash' && <span className="m" style={{ marginLeft: 6, fontSize: 12 }}>separate</span>}</td>
               <td className="r">{fmt(o.selling_price)}</td>
               {owner && <><td className="r">{o.cost_known ? fmt(o.cost) : <span className="chip warn">cost needed</span>}</td>
                 <td className="r">{fmt(o.selling_price - o.cost)}</td></>}

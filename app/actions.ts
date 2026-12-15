@@ -65,9 +65,17 @@ export async function saveExpense(fd: FormData) {
     expense_date: s(fd, 'expense_date'), description: s(fd, 'description'), category: s(fd, 'category'),
     amount: num(fd.get('amount')), quantity: Math.max(1, Math.round(num(fd.get('quantity')) || 1)),
     paid_by: owner ? String(fd.get('paid_by') || 'company') : 'partner', created_by: user.id,
+    reference: s(fd, 'reference'),
+    receipt_image: ((v) => (v && v.startsWith('data:image/') && v.length < 3_000_000 ? v : null))(s(fd, 'receipt')),
   });
   revalidatePath('/', 'layout');
   redirect('/expenses');
+}
+export async function markBalancePaid(fd: FormData) {
+  await requireOwner();
+  await admin().from('balances').update({ paid_at: new Date().toISOString() }).eq('id', String(fd.get('id')));
+  revalidatePath('/payouts');
+  redirect('/payouts');
 }
 export async function deleteExpense(fd: FormData) {
   await requireOwner();
@@ -102,7 +110,7 @@ export async function generatePayout(fd: FormData) {
   const snapshot = {
     from, to, lines, partnerName: settings.partnerName, sharePct: settings.partnerShare, totals: t,
     expenses: expenses.map((e) => ({ date: e.expense_date, description: e.description, category: e.category, paid_by: e.paid_by, amount: e.amount, quantity: e.quantity, total: expenseTotal(e) })),
-    orders: orders.map((o) => ({ date: o.order_date, ref: o.order_ref, product: o.product_name, price: o.selling_price, cost: o.cost, revenue: r2(o.selling_price - o.cost) })),
+    orders: orders.filter((o) => o.payment_method !== 'Cash').map((o) => ({ date: o.order_date, ref: o.order_ref, product: o.product_name, price: o.selling_price, cost: o.cost, revenue: r2(o.selling_price - o.cost) })),
   };
   const { data } = await admin().from('payouts').insert({ period_from: from, period_to: to, amount_payable: t.partnerTotal, snapshot }).select('id').single();
   revalidatePath('/payouts');

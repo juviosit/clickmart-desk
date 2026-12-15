@@ -3,16 +3,17 @@ import { getExpenses, getMonths } from '@/lib/data';
 import { expenseTotal, fmt, rangeFor, today } from '@/lib/calc';
 import { deleteExpense, saveExpense } from '@/app/actions';
 import Pills from '@/components/Pills';
+import ReceiptField from '@/components/ReceiptField';
 
 const WHO: Record<string, string> = { company: 'Company', owner: 'Owner (reimburse)', partner: 'Partner (reimburse)' };
 
 export default async function Expenses({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
-  const { profile } = await requireSession();
+  const { profile, user } = await requireSession();
   const owner = profile.role === 'owner';
   const months = await getMonths();
   const { p: pp } = await searchParams;
   const p = pp ?? 'all';
-  const list = await getExpenses(rangeFor(p));
+  const list = await getExpenses(rangeFor(p), owner ? undefined : user.id);
   const total = list.reduce((a, e) => a + expenseTotal(e), 0);
   return (
     <>
@@ -27,20 +28,23 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
           <div className="field"><label>× Months</label><input name="quantity" type="number" min="1" defaultValue="1" /></div>
           <div className="field"><label>Date</label><input name="expense_date" type="date" defaultValue={today()} required /></div>
           {owner && <div className="field"><label>Paid by</label><select name="paid_by"><option value="company">Company</option><option value="owner">Owner (reimburse)</option><option value="partner">Partner (reimburse)</option></select></div>}
+          <div className="field" style={{ flex: 2 }}><label>Reference / note</label><input name="reference" placeholder="Supplier invoice no., delivery ref, or a note" /></div>
+          <ReceiptField />
           <div className="field"><button className="btn">Add</button></div>
         </form>
-        {!owner && <div className="note">Expenses you add here are recorded as paid by you and reimbursed.</div>}
+        {!owner && <div className="note">Expenses you add here are recorded as paid by you and reimbursed. You only see the expenses you added.</div>}
       </div>
       <div className="bar"><h2>History</h2></div>
       <Pills base="/expenses" months={months} active={p} />
       <div className="card" style={{ padding: 6, marginTop: 16, overflowX: 'auto' }}>
-        <table className="t"><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Paid by</th><th className="r">Amount</th><th className="r">Total</th>{owner && <th></th>}</tr></thead>
+        <table className="t"><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Reference</th><th>Paid by</th><th className="r">Amount</th><th className="r">Total</th>{owner && <th></th>}</tr></thead>
           <tbody>{list.map((e) => (
             <tr key={e.id}><td className="m">{e.expense_date}</td><td>{e.description}</td><td className="m">{e.category}</td>
+              <td className="m">{e.reference}{e.has_receipt && <> <a href={`/api/receipt?id=${e.id}`} target="_blank" className="chip ok">photo</a></>}</td>
               <td><span className={`chip ${e.paid_by === 'company' ? '' : 'warn'}`}>{WHO[e.paid_by]}</span></td>
               <td className="r">{fmt(e.amount)}{e.quantity > 1 ? ` × ${e.quantity}` : ''}</td><td className="r">{fmt(expenseTotal(e))}</td>
               {owner && <td className="r"><form action={deleteExpense}><input type="hidden" name="id" value={e.id} /><button className="btn danger sm">Delete</button></form></td>}
-            </tr>))}{list.length === 0 && <tr><td colSpan={7} className="m">Nothing here yet.</td></tr>}</tbody></table>
+            </tr>))}{list.length === 0 && <tr><td colSpan={8} className="m">Nothing here yet.</td></tr>}</tbody></table>
       </div>
     </>
   );
