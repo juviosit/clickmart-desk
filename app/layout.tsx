@@ -1,21 +1,22 @@
 import './globals.css';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+import PWARegister from '@/components/PWARegister';
 
 export const metadata: Metadata = {
-  title: 'ClickMart Desk',
+  title: { default: 'CM Desk', template: '%s · CM Desk' },
   description: 'ClickMart finance desk',
-  robots: { index: false, follow: false },
+  applicationName: 'CM Desk',
+  robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
+  appleWebApp: { capable: true, title: 'CM Desk', statusBarStyle: 'default' },
+  formatDetection: { telephone: false },
+  icons: { icon: '/icon.png', apple: '/icons/apple-touch-icon.png' },
 };
+export const viewport: Viewport = { themeColor: '#ffffff', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Work+Sans:wght@600;700&display=swap" rel="stylesheet" />
-      </head>
-      <body>{children}</body>
+      <body>{children}<PWARegister /></body>
     </html>
   );
 }
