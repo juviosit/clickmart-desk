@@ -32,7 +32,7 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
                 <td className="r">{fmt(o.selling_price - o.cost)}</td></>}
               <td className="r">{fmt(o.invoice_amount)}</td>
               <td>{o.woo_order_id ? <span className={`chip ${statusTone(o.woo_status)}`}>{statusLabel(o.woo_status) || 'Synced'}</span> : <span className="m">Not on website</span>}</td>
-              <td className="r"><Link href={`/invoice/${o.id}`} className="btn ghost sm">Invoice</Link>{owner && <> <Link href={`/sales/${o.id}`} className="btn ghost sm">Edit</Link></>}</td>
+              <td className="r"><Link href={`/invoice/${o.id}`} className="btn ghost sm">Invoice</Link><> <Link href={`/sales/${o.id}`} className="btn ghost sm">Edit</Link></></td>
             </tr>))}</tbody></table>
       </div>
     </>

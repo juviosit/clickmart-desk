@@ -27,7 +27,6 @@ export async function saveSale(fd: FormData) {
   const owner = profile.role === 'owner';
   const settings = await getSettings();
   const id = s(fd, 'id');
-  if (id && !owner) redirect('/sales');
   const price = num(fd.get('selling_price'));
   const method = String(fd.get('payment_method'));
   const delivery = fd.get('delivery_charge') === null ? settings.delivery : num(fd.get('delivery_charge'));
@@ -87,7 +86,7 @@ export async function saveSale(fd: FormData) {
 }
 
 export async function deleteSale(fd: FormData) {
-  await requireOwner();
+  await requireSession();
   await admin().from('orders').delete().eq('id', String(fd.get('id')));
   revalidatePath('/', 'layout');
   redirect('/sales');
