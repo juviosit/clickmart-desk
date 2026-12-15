@@ -4,16 +4,16 @@ import { getMonths, getOrders } from '@/lib/data';
 import { fmt, rangeFor, isCounted } from '@/lib/calc';
 import Pills, { methodClass } from '@/components/Pills';
 
-export default async function Sales({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
+export default async function Sales({ searchParams }: { searchParams: Promise<{ p?: string; done?: string; to?: string; err?: string }> }) {
   const { profile } = await requireSession();
   const owner = profile.role === 'owner';
   const months = await getMonths();
-  const { p: pp } = await searchParams;
+  const { p: pp, done, to, err } = await searchParams;
   const p = pp ?? 'all';
-  const orders = await getOrders(rangeFor(p), true);
   return (
     <>
       <div className="hero"><div><div className="eyebrow">Sales</div><h1>Order log</h1><p>{orders.length} orders</p></div><Link href="/sales/new" className="btn">+ New sale</Link></div>
+      {done !== undefined && <div className="note ok" style={{ marginBottom: 14 }}>Sale saved and created on clickmart.lk{done ? ` as order #${done}` : ''}. WordPress will email the order to {to}, so no invoice is needed.</div>}
       <Pills base="/sales" months={months} active={p} />
       <div className="card" style={{ padding: 6, marginTop: 16, overflowX: 'auto' }}>
         <table className="t"><thead><tr>

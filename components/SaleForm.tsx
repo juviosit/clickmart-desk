@@ -81,10 +81,9 @@ export default function SaleForm({
           <div className="field"><label>Customer email</label><input name="customer_email" type="email" inputMode="email" autoCapitalize="off" defaultValue={init.customer_email ?? ''} placeholder="blank = shop@clickmart.lk" /></div>
         </div>
         <div className="field"><label>Notes</label><textarea name="notes" rows={2} defaultValue={init.notes ?? ''} /></div>
-        {mode === 'new' && method === 'Cash' && (
-          <label style={{ display: 'flex', gap: 10, alignItems: 'center', textTransform: 'none', letterSpacing: 0, fontFamily: 'inherit', fontSize: 13, color: 'var(--ink)' }}>
-            <input type="checkbox" name="sync_site" defaultChecked style={{ width: 'auto' }} /> Also create this order on clickmart.lk, give the customer a website account and email them the order (if no email is entered, shop@clickmart.lk is used)
+        {mode === 'new' && (
           <label style={{ display: 'flex', gap: 10, alignItems: 'center', textTransform: 'none', letterSpacing: 0, fontFamily: 'inherit', fontSize: 13, color: 'var(--foreground)' }}>
+            <input type="checkbox" name="sync_site" defaultChecked style={{ width: 'auto' }} /> Also create this order on clickmart.lk and email the customer their order (blank email = shop@clickmart.lk, and an invoice is shown for you to hand over)
           </label>
         )}
       </div>

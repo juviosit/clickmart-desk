@@ -45,15 +45,22 @@ export async function saveSale(fd: FormData) {
   const { data, error } = await db.from('orders').insert(row).select('*').single();
   if (error || !data) redirect('/sales/new?e=1');
   let woo = 'off';
-  if (method === 'Cash' && fd.get('sync_site') && wooConfigured()) {
+  let wooWhy = '';
+  const wantsSync = Boolean(fd.get('sync_site'));
+  if (wantsSync && !wooConfigured()) woo = 'nokey';
+  if (wantsSync && wooConfigured()) {
     const res = await createWooOrder({
-      productId: data.woo_product_id, name: data.product_name, price, delivery, method,
+      productId: data.woo_product_id, name: data.product_name, price, delivery, fee: r2(price * rate / 100), method,
       customer: data.customer_name, phone: data.customer_phone, email: data.customer_email, invoice: data.order_ref, note: data.notes,
     });
-    if (res.ok) { await db.from('orders').update({ woo_order_id: res.id, order_ref: res.number }).eq('id', data.id); woo = 'ok'; } else woo = 'fail';
+    if (res.ok) { await db.from('orders').update({ woo_order_id: res.id, order_ref: res.number }).eq('id', data.id); woo = 'ok'; } else { woo = 'fail'; wooWhy = res.error; }
   }
   revalidatePath('/', 'layout');
-  redirect(`/invoice/${data.id}?woo=${woo}`);
+  // The website emails the customer the order, so an invoice is only needed when there is no customer email.
+  if (woo === 'ok' && data.customer_email) redirect(`/sales?done=${encodeURIComponent(data.order_ref ?? '')}&to=${encodeURIComponent(data.customer_email)}`);
+  redirect(`/invoice/${data.id}?woo=${woo}${wooWhy ? `&why=${encodeURIComponent(wooWhy.slice(0, 160))}` : ''}`);
+}
+
 }
 
 export async function deleteSale(fd: FormData) {

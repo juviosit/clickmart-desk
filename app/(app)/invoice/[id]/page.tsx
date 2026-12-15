@@ -4,18 +4,19 @@ import { notFound } from 'next/navigation';
 import { fmt } from '@/lib/calc';
 import PrintButton from '@/components/PrintButton';
 
-export default async function Invoice({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ woo?: string }> }) {
+export default async function Invoice({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ woo?: string; why?: string }> }) {
   await requireSession();
-  const { id } = await params; const { woo } = await searchParams;
+  const { id } = await params; const { woo, why } = await searchParams;
   const { data: o } = await admin().from('orders').select('*').eq('id', id).maybeSingle();
   if (!o) notFound();
   const fee = (Number(o.selling_price) * Number(o.fee_rate)) / 100;
   return (
     <>
       {woo === 'ok' && <div className="note ok noprint">Created on clickmart.lk as order #{o.woo_order_id}.</div>}
-      {woo === 'fail' && <div className="note bad noprint">Sale saved, but it could not be created on clickmart.lk. Check the WooCommerce key in Vercel settings.</div>}
+      {woo === 'fail' && <div className="note bad noprint">Sale saved, but it could not be created on clickmart.lk{why ? ` (${why})` : ''}. Check the WooCommerce key in Vercel settings.</div>}
+      {woo === 'nokey' && <div className="note bad noprint">Sale saved, but the website connection (WC_KEY / WC_SECRET) isn&apos;t set up in Vercel yet.</div>}
       {woo === 'dup' && <div className="note noprint">This sale was already saved a moment ago, so it was not added again.</div>}
-      {woo === 'off' && o.source === 'cash' && <div className="note noprint">Sale saved here. Website sync is off for this sale.</div>}
+      {woo === 'off' && o.source !== 'woo' && <div className="note noprint">Sale saved here. It was not sent to clickmart.lk.</div>}
       <div className="invoice">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div><img src="https://clickmart.lk/wp-content/uploads/2024/10/clickmart-blue-logo1.png" alt="ClickMart" style={{ height: 26 }} />
