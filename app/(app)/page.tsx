@@ -3,6 +3,7 @@ import { requireSession } from '@/lib/auth';
 import { getExpenses, getMonths, getOrders, getSettings } from '@/lib/data';
 import { fmt, rangeFor, summarize } from '@/lib/calc';
 import Pills, { methodClass } from '@/components/Pills';
+import MiniChart from '@/components/MiniChart';
 
 export default async function Overview({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const { profile, user } = await requireSession();
@@ -13,6 +14,10 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const range = rangeFor(p);
   const [settings, orders, expenses] = await Promise.all([getSettings(), getOrders(range), getExpenses(range, owner ? undefined : user.id)]);
   const t = summarize(orders, expenses, settings);
+  const buckets = new Map<string, number>();
+  if (p !== 'all') { const [y, m] = p.split('-').map(Number); for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) buckets.set(String(d).padStart(2, '0'), 0); }
+  for (const o of orders) { const k = p === 'all' ? o.order_date.slice(0, 7) : o.order_date.slice(8, 10); buckets.set(k, (buckets.get(k) ?? 0) + (owner ? Number(o.selling_price) - Number(o.cost) : Number(o.invoice_amount))); }
+  const chart = [...buckets.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([label, value]) => ({ label, value }));
   const title = p === 'all' ? 'All time' : new Date(p + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 
   return (
@@ -40,6 +45,10 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           <div className="card stat ac"><div className="l">Your reimbursements</div><div className="v">{fmt(t.partnerPaid)}</div><div className="s">expenses you paid</div></div>
         </div>
       )}
+      <div className="card" style={{ marginTop: 16 }}>
+        <div className="eyebrow">{owner ? 'Revenue by day' : 'Invoiced by day'}</div>
+        <MiniChart data={chart} unit=" LKR" />
+      </div>
       <div className="card" style={{ marginTop: 16 }}>
         <div className="eyebrow">Cash sales · tracked separately, not part of the split</div>
         <div className="grid g3" style={{ marginTop: 8 }}>

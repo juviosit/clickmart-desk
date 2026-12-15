@@ -103,6 +103,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid color-mix(in srgb,var(
 .picker .item{display:flex;gap:10px;align-items:center;padding:9px 12px;cursor:pointer}
 .picker .item:hover{background:var(--muted)}
 .picker img{width:36px;height:36px;border-radius:8px;object-fit:cover;background:var(--muted)}
+.chart{width:100%;height:auto;display:block}
+.chart text{font:13px "Inter Variable",sans-serif;fill:var(--muted-fg)}
 .login{min-height:100dvh;display:grid;place-items:center;background:var(--muted);padding:20px}
 .login .card{width:100%;max-width:400px;padding:28px}
 .login .logo{display:flex;align-items:center;gap:10px;margin-bottom:20px;font:400 22px var(--font-head)}
