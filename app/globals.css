@@ -183,6 +183,21 @@ form[data-busy]{cursor:progress}
   .savebar b{font-size:17px}
   .savebar .btn{flex:none;padding:0 22px}
 }
+
+/* invoice */
+.stamp{display:inline-block;border:2px solid var(--ok);color:var(--ok);border-radius:8px;padding:3px 12px;font-weight:700;letter-spacing:.06em;font-size:13px;transform:rotate(-3deg);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.invoice{-webkit-print-color-adjust:exact;print-color-adjust:exact;color:var(--foreground)}
+@media print{.invoice .m,.invoice .eyebrow{color:#52525b!important}}
+
+/* invoice table: always a real table, on phones and when printed */
+.invt{width:100%;border-collapse:collapse}
+.invt th{font-size:12px;font-weight:500;color:var(--muted-fg);text-align:left;padding:10px 0;border-bottom:1px solid var(--border)}
+.invt td{padding:12px 0;border-bottom:1px solid var(--border)}
+.invt .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.invt th.r{text-align:right}
+.invt .m{color:var(--muted-fg)}
+@media(max-width:900px){.invoice{margin:12px 0;padding:20px}}
+
 /* website status buttons */
 .stbtns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .stmore summary{list-style:none;cursor:pointer}.stmore summary::-webkit-details-marker{display:none}
