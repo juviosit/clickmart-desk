@@ -66,6 +66,10 @@ export async function deleteSale(fd: FormData) {
 export async function saveExpense(fd: FormData) {
   const { profile, user } = await requireSession();
   const owner = profile.role === 'owner';
+  const since = new Date(Date.now() - 30_000).toISOString();
+  const { data: dup } = await admin().from('expenses').select('id').eq('created_by', user.id).eq('description', s(fd, 'description') as string)
+    .eq('amount', num(fd.get('amount'))).gte('created_at', since).limit(1);
+  if (dup?.[0]) redirect('/expenses');
   await admin().from('expenses').insert({
     expense_date: s(fd, 'expense_date'), description: s(fd, 'description'), category: s(fd, 'category'),
     amount: num(fd.get('amount')), quantity: Math.max(1, Math.round(num(fd.get('quantity')) || 1)),
