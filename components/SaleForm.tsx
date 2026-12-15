@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import OrderCosts from './OrderCosts';
 
 type P = { id: number; name: string; permalink: string; price: number; image: string | null };
 type Init = {
@@ -46,8 +47,8 @@ export default function SaleForm({
       <input type="hidden" name="woo_product_id" value={wooId} />
       <div className="card">
         <div className="field picker">
-          <label>Product (search clickmart.lk)</label>
-          <input name="product_name" required value={name} autoComplete="off"
+          <label htmlFor="f-product_name">Product (search clickmart.lk)</label>
+          <input id="f-product_name" name="product_name" required value={name} autoComplete="off"
             onChange={(e) => { setName(e.target.value); setWooId(''); setUrl(''); setOpen(true); }} onFocus={() => setOpen(true)} placeholder="Start typing a product name…" />
           {open && results.length > 0 && (
             <div className="list">
@@ -61,26 +62,27 @@ export default function SaleForm({
           )}
         </div>
         <div className="row">
-          <div className="field"><label>Date</label><input type="date" name="order_date" required defaultValue={init.order_date} /></div>
-          <div className="field"><label>Order / invoice ref</label><input name="order_ref" defaultValue={init.order_ref ?? ''} placeholder="Auto if empty" /></div>
+          <div className="field"><label htmlFor="f-order_date">Date</label><input id="f-order_date" type="date" name="order_date" required defaultValue={init.order_date} /></div>
+          <div className="field"><label htmlFor="f-order_ref">Order / invoice ref</label><input id="f-order_ref" name="order_ref" defaultValue={init.order_ref ?? ''} placeholder="Auto if empty" /></div>
         </div>
         <div className="row">
-          <div className="field"><label>Payment method</label>
-            <select name="payment_method" value={method} onChange={(e) => setMethod(e.target.value)}>
+          <div className="field"><label htmlFor="f-payment_method">Payment method</label>
+            <select id="f-payment_method" name="payment_method" value={method} onChange={(e) => setMethod(e.target.value)}>
               {Object.keys(settings.fees).map((m) => <option key={m}>{m}</option>)}
             </select></div>
-          <div className="field"><label>Selling price (LKR)</label><input name="selling_price" type="number" step="0.01" required value={price} onChange={(e) => setPrice(e.target.value)} /></div>
+          <div className="field"><label htmlFor="f-selling_price">Selling price (LKR)</label><input id="f-selling_price" name="selling_price" type="number" step="0.01" required value={price} onChange={(e) => setPrice(e.target.value)} /></div>
         </div>
         <div className="row">
-          {isOwner && <div className="field"><label>Cost from supplier (LKR)</label><input name="cost" type="number" step="0.01" defaultValue={init.cost || ''} placeholder="0" /></div>}
-          <div className="field"><label>Delivery &amp; packing (LKR)</label><input name="delivery_charge" type="number" step="0.01" value={delivery} onChange={(e) => setDelivery(e.target.value)} /></div>
+          {isOwner && <div className="field"><label htmlFor="f-cost">Cost from supplier (LKR)</label><input id="f-cost" name="cost" type="number" step="0.01" defaultValue={init.cost || ''} placeholder="0" /></div>}
+          <div className="field"><label htmlFor="f-delivery_charge">Delivery &amp; packing (LKR)</label><input id="f-delivery_charge" name="delivery_charge" type="number" step="0.01" value={delivery} onChange={(e) => setDelivery(e.target.value)} /></div>
         </div>
         <div className="row full">
-          <div className="field"><label>Customer name</label><input name="customer_name" defaultValue={init.customer_name ?? ''} /></div>
-          <div className="field"><label>Customer phone</label><input name="customer_phone" type="tel" inputMode="tel" defaultValue={init.customer_phone ?? ''} /></div>
-          <div className="field"><label>Customer email</label><input name="customer_email" type="email" inputMode="email" autoCapitalize="off" defaultValue={init.customer_email ?? ''} placeholder="blank = shop@clickmart.lk" /></div>
+          <div className="field"><label htmlFor="f-customer_name">Customer name</label><input id="f-customer_name" name="customer_name" defaultValue={init.customer_name ?? ''} /></div>
+          <div className="field"><label htmlFor="f-customer_phone">Customer phone</label><input id="f-customer_phone" name="customer_phone" type="tel" inputMode="tel" defaultValue={init.customer_phone ?? ''} /></div>
+          <div className="field"><label htmlFor="f-customer_email">Customer email</label><input id="f-customer_email" name="customer_email" type="email" inputMode="email" autoCapitalize="off" defaultValue={init.customer_email ?? ''} placeholder="blank = shop@clickmart.lk" /></div>
         </div>
-        <div className="field"><label>Notes</label><textarea name="notes" rows={2} defaultValue={init.notes ?? ''} /></div>
+        <div className="field"><label htmlFor="f-notes">Notes</label><textarea id="f-notes" name="notes" rows={2} defaultValue={init.notes ?? ''} /></div>
+        {mode === 'new' && <OrderCosts isOwner={isOwner} />}
         {mode === 'new' && (
           <label style={{ display: 'flex', gap: 10, alignItems: 'center', textTransform: 'none', letterSpacing: 0, fontFamily: 'inherit', fontSize: 13, color: 'var(--foreground)' }}>
             <input type="checkbox" name="sync_site" defaultChecked style={{ width: 'auto' }} /> Also create this order on clickmart.lk and email the customer their order (blank email = shop@clickmart.lk, and an invoice is shown for you to hand over)

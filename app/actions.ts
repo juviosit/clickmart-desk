@@ -20,6 +20,8 @@ async function saveImages(expenseId: string, userId: string, imgs: unknown[]) {
   const { count } = await db.from('expense_images').select('id', { count: 'exact', head: true }).eq('expense_id', expenseId);
   await db.from('expenses').update({ img_count: count ?? list.length, ref_requested_at: null }).eq('id', expenseId);
 }
+const WHO = ['company', 'owner', 'partner'];
+
 export async function saveSale(fd: FormData) {
   const { profile, user } = await requireSession();
   const owner = profile.role === 'owner';
@@ -55,6 +57,18 @@ export async function saveSale(fd: FormData) {
   if (dup?.[0]) redirect(`/invoice/${dup[0].id}?woo=dup`);
   const { data, error } = await db.from('orders').insert(row).select('*').single();
   if (error || !data) redirect('/sales/new?e=1');
+  // Costs for this order (delivery, packaging...) become expenses linked to the sale.
+  const descs = fd.getAll('exp_desc').map(String), amts = fd.getAll('exp_amt').map(Number), bys = fd.getAll('exp_by').map(String);
+  const photos = fd.getAll('receipt');
+  for (let i = 0; i < descs.length; i++) {
+    const d = descs[i].trim(), a = amts[i];
+    if (!d || !(a > 0)) continue;
+    const { data: ex } = await db.from('expenses').insert({
+      expense_date: row.order_date, description: d, category: 'Order costs', amount: a, quantity: 1,
+      paid_by: owner ? (WHO.includes(bys[i]) ? bys[i] : 'company') : 'partner', created_by: user.id, order_id: data.id,
+    }).select('id').single();
+    if (ex?.id) await saveImages(ex.id, user.id, photos);
+  }
   let woo = 'off';
   let wooWhy = '';
   const wantsSync = Boolean(fd.get('sync_site'));

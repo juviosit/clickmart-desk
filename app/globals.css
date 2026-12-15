@@ -241,6 +241,12 @@ input[type=file]::file-selector-button:hover{background:var(--muted)}
 
 @media(min-width:901px){.t td.m:first-child{white-space:nowrap}.t td{vertical-align:middle}}
 
+/* order costs, photos, reference requests */
+.costs{border:1px solid var(--border);border-radius:10px;padding:14px;margin:0 0 14px;min-width:0}
+.costs legend{font:400 15px var(--font-head);padding:0 6px}
+.costrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto auto;gap:8px;margin-bottom:8px;align-items:center}
+.costrow:has(select){grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.2fr) auto}
+.costadd{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
 .thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 .thumb{position:relative}.thumb img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--border);display:block}
 .thumb button{position:absolute;top:-7px;right:-7px;width:24px;height:24px;border-radius:50%;border:0;background:var(--primary);color:#fff;cursor:pointer;font-size:16px;line-height:1;padding:0}
@@ -259,6 +265,8 @@ details.addref summary{list-style:none;cursor:pointer}details.addref summary::-w
 details.addref[open]{flex-basis:100%}
 .addform{margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:10px;background:#fff;max-width:420px}
 @media(max-width:900px){
+  .costrow,.costrow:has(select){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .costrow input:first-child{grid-column:1/-1}
   .t tr.need{background:#fffdf5;border-color:#fde68a}
   .mbar .badge{left:calc(50% + 2px)}
 }
