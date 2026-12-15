@@ -25,6 +25,8 @@ export async function POST(req: Request) {
   if (!secret) return NextResponse.json({ error: 'not configured' }, { status: 503 });
   const raw = await req.text();
   const sig = req.headers.get('x-wc-webhook-signature') || '';
+  // WooCommerce's connection test ("webhook_id=123") is sent without a signature and carries no data.
+  if (!sig && /^webhook_id=\d+$/.test(raw.trim())) return NextResponse.json({ ok: true, ping: true });
   const want = crypto.createHmac('sha256', secret).update(raw).digest('base64');
   const a = Buffer.from(sig), b = Buffer.from(want);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return NextResponse.json({ error: 'bad signature' }, { status: 401 });
