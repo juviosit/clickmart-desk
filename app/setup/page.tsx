@@ -12,8 +12,8 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
   return (
     <div className="login">
       <div className="card">
-        <div className="eyebrow">First-time setup</div>
-        <h1 style={{ fontSize: 28, marginBottom: 6 }}>Create the owner account</h1>
+        <div className="logo"><img src="/ck-mark.png" alt="" />CM Desk</div>
+        <h1 style={{ fontSize: 24, marginBottom: 6 }}>Create the owner account</h1>
         <p style={{ color: 'var(--muted)', marginTop: 0 }}>Only <b>{OWNER_EMAIL}</b> can be set up here. This page closes once the account exists.</p>
         <form action={setupOwner}>
           <div className="field"><label>Email</label><input name="email" type="email" required defaultValue={OWNER_EMAIL} /></div>

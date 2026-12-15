@@ -2,6 +2,9 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireSession } from '@/lib/auth';
 import { supabaseServer } from '@/lib/supabase/server';
+import { SideNav, MobileBar, type NavItem } from '@/components/Nav';
+import TableLabels from '@/components/TableLabels';
+import Icon from '@/components/Icon';
 
 async function signOut() {
   'use server';
@@ -13,31 +16,36 @@ async function signOut() {
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { profile } = await requireSession();
   const owner = profile.role === 'owner';
-  const items = [
-    ['/', 'Overview'], ['/sales', 'Sales'], ['/expenses', 'Expenses'],
-    ...(owner ? [['/payouts', 'Payouts'], ['/team', 'Team'], ['/settings', 'Settings']] : []),
-    ['/account', 'Account'],
+  const main: NavItem[] = [
+    { href: '/', label: 'Overview', icon: 'home' },
+    { href: '/sales', label: 'Sales', icon: 'sales' },
+    { href: '/expenses', label: 'Expenses', icon: 'expenses' },
+  ];
+  const rest: NavItem[] = [
+    ...(owner ? [{ href: '/payouts', label: 'Payouts', icon: 'payouts' }, { href: '/team', label: 'Team', icon: 'team' }, { href: '/settings', label: 'Settings', icon: 'settings' }] : []),
+    { href: '/account', label: 'Account', icon: 'account' },
   ];
   return (
     <div className="shell">
       <aside className="side">
-        <div className="brand">
-          <img src="https://clickmart.lk/wp-content/uploads/2024/10/clickmart-blue-logo1.png" alt="ClickMart" />
-          <span className="tag">DESK</span>
-        </div>
-        <nav className="nav">
-          {items.map(([href, label]) => (
-            <Link key={href} href={href}><span className="dot" />{label}</Link>
-          ))}
-        </nav>
-        <Link href="/sales/new" className="btn" style={{ justifyContent: 'center', marginTop: 10 }}>+ New sale</Link>
+        <div className="brand"><img src="/ck-mark.png" alt="" /><b>CM Desk</b></div>
+        <SideNav items={[...main, ...rest]} />
         <div className="who">
-          <b>{profile.full_name || profile.email}</b>
-          {owner ? 'Owner' : 'Partner'}
-          <form action={signOut} style={{ marginTop: 10 }}><button className="btn ghost sm">Sign out</button></form>
+          <div><b>{profile.email}</b>{owner ? 'Owner' : 'Partner'}</div>
+          <form action={signOut}><button className="btn ghost sm" aria-label="Sign out"><Icon name="logout" /></button></form>
         </div>
       </aside>
-      <main className="main">{children}</main>
+      <div className="content">
+        <header className="topbar">
+          <div className="mlogo"><img src="/ck-mark.png" alt="" />CM Desk</div>
+          <div className="crumb">ClickMart Finance Desk</div>
+          <div className="sp" />
+          <Link href="/sales/new" className="btn desk-only"><Icon name="plus" />New sale</Link>
+        </header>
+        <main className="main">{children}</main>
+      </div>
+      <MobileBar items={main} more={rest} email={profile.email} signOut={signOut} />
+      <TableLabels />
     </div>
   );
 }
