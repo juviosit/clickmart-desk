@@ -5,6 +5,7 @@ import { admin } from '@/lib/supabase/admin';
 import { requireOwner, requireSession, OWNER_EMAIL } from '@/lib/auth';
 import { getSettings } from '@/lib/data';
 import { invoiceFor, num, r2, type Settings } from '@/lib/calc';
+import { audit } from '@/lib/audit';
 import { createWooOrder, wooConfigured } from '@/lib/woo';
 
 const s = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? '').trim(); return v === '' ? null : v; };
