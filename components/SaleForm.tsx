@@ -40,7 +40,7 @@ export default function SaleForm({
   const money = (n: number) => n.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return (
-    <form action={action} className="grid g2" style={{ alignItems: 'start' }}>
+    <form action={action} className="grid g2 saleform" style={{ alignItems: 'start' }}>
       {init.id && <input type="hidden" name="id" value={init.id} />}
       <input type="hidden" name="product_url" value={url} />
       <input type="hidden" name="woo_product_id" value={wooId} />
@@ -75,7 +75,7 @@ export default function SaleForm({
           {isOwner && <div className="field"><label>Cost from supplier (LKR)</label><input name="cost" type="number" step="0.01" defaultValue={init.cost || ''} placeholder="0" /></div>}
           <div className="field"><label>Delivery &amp; packing (LKR)</label><input name="delivery_charge" type="number" step="0.01" value={delivery} onChange={(e) => setDelivery(e.target.value)} /></div>
         </div>
-        <div className="row">
+        <div className="row full">
           <div className="field"><label>Customer name</label><input name="customer_name" defaultValue={init.customer_name ?? ''} /></div>
           <div className="field"><label>Customer phone</label><input name="customer_phone" type="tel" inputMode="tel" defaultValue={init.customer_phone ?? ''} /></div>
           <div className="field"><label>Customer email</label><input name="customer_email" type="email" inputMode="email" autoCapitalize="off" defaultValue={init.customer_email ?? ''} placeholder="blank = shop@clickmart.lk" /></div>
@@ -87,7 +87,7 @@ export default function SaleForm({
           </label>
         )}
       </div>
-      <div className="card" style={{ position: 'sticky', top: 20 }}>
+      <div className="card preview" style={{ position: 'sticky', top: 20 }}>
         <div className="eyebrow">Invoice preview</div>
         <table className="t"><tbody>
           <tr><td className="m">Product price</td><td className="r">{money(p)}</td></tr>
@@ -95,7 +95,11 @@ export default function SaleForm({
           <tr><td className="m">Delivery &amp; packing</td><td className="r">{money(Number(delivery) || 0)}</td></tr>
           <tr><td style={{ fontWeight: 700 }}>Customer pays</td><td className="r" style={{ fontWeight: 700, fontSize: 18 }}>LKR {money(inv)}</td></tr>
         </tbody></table>
-        <button className="btn" style={{ marginTop: 16, width: '100%', justifyContent: 'center' }}>{mode === 'new' ? 'Save sale & open invoice' : 'Save changes'}</button>
+        <button className="btn saveinline" style={{ marginTop: 16, width: '100%', justifyContent: 'center' }}>{mode === 'new' ? 'Save sale & open invoice' : 'Save changes'}</button>
+      </div>
+      <div className="savebar">
+        <div><small>Customer pays</small><b>LKR {money(inv)}</b></div>
+        <button className="btn">{mode === 'new' ? 'Save sale' : 'Save changes'}</button>
       </div>
     </form>
   );

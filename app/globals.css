@@ -157,3 +157,18 @@ input:focus,select:focus,textarea:focus{outline:2px solid color-mix(in srgb,var(
 form[data-busy]{cursor:progress}
 .skel{background:linear-gradient(90deg,var(--muted) 25%,#eceef2 50%,var(--muted) 75%);background-size:200% 100%;animation:skel 1.2s infinite;border-radius:12px}
 @keyframes skel{to{background-position:-200% 0}}
+
+/* New sale on mobile: one column, sticky save bar */
+.savebar{display:none}
+@media(max-width:900px){
+  .grid.saleform{grid-template-columns:1fr}
+  .saleform .card{position:static!important}
+  .saleform .row>*{min-width:calc(50% - 7px)}
+  .saleform .row.full>*{min-width:100%}
+  .saleform .saveinline,.saleform .preview{display:none}
+  .saleform .row{gap:0 14px}
+  .savebar{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;bottom:calc(68px + var(--safe-b));z-index:20;background:#fff;border:1px solid var(--border);border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+  .savebar small{display:block;color:var(--muted-fg);font-size:11px}
+  .savebar b{font-size:17px}
+  .savebar .btn{flex:none;padding:0 22px}
+}
