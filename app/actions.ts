@@ -9,6 +9,17 @@ import { createWooOrder, wooConfigured } from '@/lib/woo';
 
 const s = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? '').trim(); return v === '' ? null : v; };
 
+const okImg = (v: unknown): v is string => typeof v === 'string' && v.startsWith('data:image/') && v.length < 3_000_000;
+// Stores up to five reference photos for an expense and clears any pending "please add a reference" request.
+async function saveImages(expenseId: string, userId: string, imgs: unknown[]) {
+  const list = imgs.filter(okImg).slice(0, 5);
+  if (!list.length) return;
+  const db = admin();
+  const { error } = await db.from('expense_images').insert(list.map((image) => ({ expense_id: expenseId, image, created_by: userId })));
+  if (error) return;
+  const { count } = await db.from('expense_images').select('id', { count: 'exact', head: true }).eq('expense_id', expenseId);
+  await db.from('expenses').update({ img_count: count ?? list.length, ref_requested_at: null }).eq('id', expenseId);
+}
 export async function saveSale(fd: FormData) {
   const { profile, user } = await requireSession();
   const owner = profile.role === 'owner';
@@ -75,13 +86,13 @@ export async function saveExpense(fd: FormData) {
   const { data: dup } = await admin().from('expenses').select('id').eq('created_by', user.id).eq('description', s(fd, 'description') as string)
     .eq('amount', num(fd.get('amount'))).gte('created_at', since).limit(1);
   if (dup?.[0]) redirect('/expenses');
-  await admin().from('expenses').insert({
+  const { data: ex } = await admin().from('expenses').insert({
     expense_date: s(fd, 'expense_date'), description: s(fd, 'description'), category: s(fd, 'category'),
     amount: num(fd.get('amount')), quantity: Math.max(1, Math.round(num(fd.get('quantity')) || 1)),
     paid_by: owner ? String(fd.get('paid_by') || 'company') : 'partner', created_by: user.id,
     reference: s(fd, 'reference'),
-    receipt_image: ((v) => (v && v.startsWith('data:image/') && v.length < 3_000_000 ? v : null))(s(fd, 'receipt')),
-  });
+  }).select('id').single();
+  if (ex?.id) await saveImages(ex.id, user.id, fd.getAll('receipt'));
   revalidatePath('/', 'layout');
   redirect('/expenses');
 }
@@ -184,4 +195,27 @@ export async function resetUserPassword(fd: FormData) {
   if (pw.length < 10) redirect('/team?u=weak');
   const { error } = await admin().auth.admin.updateUserById(String(fd.get('id')), { password: pw });
   redirect(error ? '/team?u=fail' : '/team?u=reset');
+}
+
+// Owner: asks the person who added these expenses to supply a reference. They see it as a notification.
+export async function requestReferences(fd: FormData) {
+  await requireOwner();
+  const ids = fd.getAll('ids').map(String).filter(Boolean);
+  if (ids.length) await admin().from('expenses').update({ ref_requested_at: new Date().toISOString() }).in('id', ids).eq('has_ref', false);
+  revalidatePath('/', 'layout');
+  redirect(`/expenses?need=1&asked=${ids.length}`);
+}
+// Adds a note and/or photos to an expense. Allowed for the owner and for whoever added the expense.
+export async function addReference(fd: FormData) {
+  const { profile, user } = await requireSession();
+  const id = String(fd.get('id'));
+  const back = String(fd.get('back') || '/expenses');
+  const { data: e } = await admin().from('expenses').select('id,created_by').eq('id', id).maybeSingle();
+  if (e && (profile.role === 'owner' || e.created_by === user.id)) {
+    const note = s(fd, 'reference');
+    if (note) await admin().from('expenses').update({ reference: note, ref_requested_at: null }).eq('id', id);
+    await saveImages(id, user.id, fd.getAll('receipt'));
+  }
+  revalidatePath('/', 'layout');
+  redirect(back.startsWith('/expenses') ? back : '/expenses');
 }

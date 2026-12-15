@@ -37,14 +37,35 @@ export async function materializeRecurring(force = false) {
   if (rows.length) await db.from('expenses').upsert(rows, { onConflict: 'recurring_id,expense_date', ignoreDuplicates: true });
 }
 
+const EXP_COLS = 'id,expense_date,description,category,amount,quantity,paid_by,created_at,created_by,reference,has_receipt,recurring_id';
 export async function getExpenses(range: { from?: string; to?: string } = {}, createdBy?: string) {
   await materializeRecurring();
-  let q = admin().from('expenses').select('id,expense_date,description,category,amount,quantity,paid_by,created_at,created_by,reference,has_receipt,recurring_id').order('expense_date', { ascending: false }).order('created_at', { ascending: false });
-  if (createdBy) q = q.eq('created_by', createdBy);
-  if (range.from) q = q.gte('expense_date', range.from);
-  if (range.to) q = q.lte('expense_date', range.to);
-  const { data } = await q;
-  return (data ?? []) as Expense[];
+  const run = (cols: string) => {
+    let q = admin().from('expenses').select(cols).order('expense_date', { ascending: false }).order('created_at', { ascending: false });
+    if (createdBy) q = q.eq('created_by', createdBy);
+    if (range.from) q = q.gte('expense_date', range.from);
+    if (range.to) q = q.lte('expense_date', range.to);
+    return q;
+  };
+  // Falls back to the older column list if migration6.sql has not been run yet.
+  let { data, error } = await run(EXP_COLS + ',order_id,img_count,ref_requested_at,has_ref');
+  if (error) ({ data } = await run(EXP_COLS));
+  const list = (data ?? []) as unknown as Expense[];
+  const withImgs = list.filter((e) => (e.img_count ?? 0) > 0).map((e) => e.id);
+  if (withImgs.length) {
+    const { data: im } = await admin().from('expense_images').select('id,expense_id').in('expense_id', withImgs).order('created_at');
+    const by = new Map<string, string[]>();
+    (im ?? []).forEach((r: any) => by.set(r.expense_id, [...(by.get(r.expense_id) ?? []), r.id]));
+    list.forEach((e) => { if (by.has(e.id)) e.images = by.get(e.id); });
+  }
+  return list;
+}
+/** Expenses with no reference: everyone's for the owner; for a partner only those the owner has asked about. */
+export async function refCount(userId: string, owner: boolean) {
+  let q = admin().from('expenses').select('id', { count: 'exact', head: true }).eq('has_ref', false).is('recurring_id', null);
+  if (!owner) q = q.eq('created_by', userId).not('ref_requested_at', 'is', null);
+  const { count, error } = await q;
+  return error ? 0 : count ?? 0;
 }
 export async function getMonths() {
   await materializeRecurring();

@@ -19,7 +19,10 @@ export type Expense = {
   id: string; expense_date: string; description: string; category: string | null; amount: number; quantity: number;
   paid_by: 'company' | 'owner' | 'partner'; created_at: string;
   reference?: string | null; recurring_id?: string | null; has_receipt?: boolean; created_by?: string | null;
+  order_id?: string | null; img_count?: number; ref_requested_at?: string | null; has_ref?: boolean; images?: string[];
 };
+/** An expense with neither a note nor a photo. Monthly recurring items are exempt. */
+export const needsRef = (e: Expense) => !e.recurring_id && !(e.has_ref ?? (Boolean(e.reference?.trim()) || Boolean(e.has_receipt)));
 
 export const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 export const num = (v: unknown) => Number(v ?? 0) || 0;
