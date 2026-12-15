@@ -1,5 +1,5 @@
 import { admin } from './supabase/admin';
-import { DEFAULT_SETTINGS, today, type Expense, type Order, type Settings } from './calc';
+import { DEFAULT_SETTINGS, isCounted, today, type Expense, type Order, type Settings } from './calc';
 
 export async function getSettings(): Promise<Settings> {
   const { data } = await admin().from('settings').select('*').eq('key', 'app').maybeSingle();
@@ -7,12 +7,13 @@ export async function getSettings(): Promise<Settings> {
   return { ...DEFAULT_SETTINGS, ...v, fees: { ...DEFAULT_SETTINGS.fees, ...(v.fees ?? {}) } };
 }
 
-export async function getOrders(range: { from?: string; to?: string } = {}) {
+export async function getOrders(range: { from?: string; to?: string } = {}, includeAll = false) {
   let q = admin().from('orders').select('*').order('order_date', { ascending: false }).order('created_at', { ascending: false });
   if (range.from) q = q.gte('order_date', range.from);
   if (range.to) q = q.lte('order_date', range.to);
   const { data } = await q;
-  return (data ?? []) as Order[];
+  const all = (data ?? []) as Order[];
+  return includeAll ? all : all.filter(isCounted);
 }
 // Adds one expense row per month for every active recurring item, up to the current month. Safe to call repeatedly.
 export async function materializeRecurring() {

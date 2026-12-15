@@ -30,6 +30,11 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         </div>
         <Link href="/sales/new" className="btn">+ New sale</Link>
       </div>
+      {owner && orders.some((o) => !o.cost_known) && (
+        <Link href="/sales" className="note bad" style={{ display: 'block', marginBottom: 12 }}>
+          {orders.filter((o) => !o.cost_known).length} order(s) have no cost yet, so their revenue is overstated until you add it.
+        </Link>
+      )}
       <Pills base="/" months={months} active={p} />
       {owner ? (
         <div className="grid g4" style={{ marginTop: 16 }}>

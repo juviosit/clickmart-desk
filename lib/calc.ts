@@ -13,7 +13,7 @@ export type Order = {
   id: string; order_ref: string | null; order_date: string; product_name: string; product_url: string | null;
   woo_product_id: number | null; woo_order_id: number | null; payment_method: string; selling_price: number; cost: number;
   cost_known: boolean; fee_rate: number; delivery_charge: number; invoice_amount: number; source: string;
-  customer_name: string | null; customer_phone: string | null; customer_email?: string | null; notes: string | null; created_at: string;
+  woo_status?: string | null; customer_name: string | null; customer_phone: string | null; customer_email?: string | null; notes: string | null; created_at: string;
 };
 export type Expense = {
   id: string; expense_date: string; description: string; category: string | null; amount: number; quantity: number;
@@ -35,6 +35,8 @@ export function invoiceFor(price: number, method: string, s: Settings, delivery 
 
 export const expenseTotal = (e: Expense) => r2(num(e.amount) * (num(e.quantity) || 1));
 
+// Website orders only count once paid (processing/completed); cancelled, refunded, failed, on-hold and pending are left out.
+export const isCounted = (o: { woo_status?: string | null }) => !o.woo_status || ['processing', 'completed'].includes(o.woo_status);
 export const isCash = (o: { payment_method: string }) => o.payment_method === 'Cash';
 
 export function summarize(all: Order[], expenses: Expense[], s: Settings) {

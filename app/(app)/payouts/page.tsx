@@ -17,6 +17,7 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
   const t = summarize(orders, expenses, settings);
   return (
     <>
+      {orders.some((o) => !o.cost_known) && <div className="note bad" style={{ marginBottom: 12 }}>{orders.filter((o) => !o.cost_known).length} order(s) in this period have no cost yet. Add their cost on the Sales page before generating a payout.</div>}
       <div className="hero"><div><div className="eyebrow">Payouts</div><h1>{settings.partnerName}&apos;s statement</h1><p>Pick a period, check the numbers, then generate the PDF.</p></div></div>
       {q.new && <div className="note ok" style={{ marginBottom: 14 }}>Statement created. <a href={`/api/payout-pdf?id=${q.new}`} target="_blank"><b>Open PDF</b></a></div>}
       {(balances ?? []).map((b: any) => (

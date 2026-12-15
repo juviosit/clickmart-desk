@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { requireSession } from '@/lib/auth';
 import { getMonths, getOrders } from '@/lib/data';
-import { fmt, rangeFor } from '@/lib/calc';
+import { fmt, rangeFor, isCounted } from '@/lib/calc';
 import Pills, { methodClass } from '@/components/Pills';
 
 export default async function Sales({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
@@ -10,7 +10,7 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
   const months = await getMonths();
   const { p: pp } = await searchParams;
   const p = pp ?? 'all';
-  const orders = await getOrders(rangeFor(p));
+  const orders = await getOrders(rangeFor(p), true);
   return (
     <>
       <div className="hero"><div><div className="eyebrow">Sales</div><h1>Order log</h1><p>{orders.length} orders</p></div><Link href="/sales/new" className="btn">+ New sale</Link></div>
@@ -20,10 +20,10 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
           <th>Date</th><th>Ref</th><th>Product</th><th>Method</th><th className="r">Price</th>
           {owner && <><th className="r">Cost</th><th className="r">Revenue</th></>}<th className="r">Invoice</th><th></th></tr></thead>
           <tbody>{orders.map((o) => (
-            <tr key={o.id}>
+            <tr key={o.id} style={isCounted(o) ? undefined : { opacity: 0.55 }}>
               <td className="m">{o.order_date}</td><td>{o.order_ref}</td>
               <td>{o.product_url ? <a href={o.product_url} target="_blank">{o.product_name}</a> : o.product_name}
-                {o.woo_order_id && <span className="chip ok" style={{ marginLeft: 8 }}>on site</span>}</td>
+                {o.woo_order_id && <span className="chip ok" style={{ marginLeft: 8 }}>on site</span>}{!isCounted(o) && <span className="chip warn" style={{ marginLeft: 8 }}>{o.woo_status} · not counted</span>}</td>
               <td><span className={`chip ${methodClass(o.payment_method)}`}>{o.payment_method}</span>{o.payment_method === 'Cash' && <span className="m" style={{ marginLeft: 6, fontSize: 12 }}>separate</span>}</td>
               <td className="r">{fmt(o.selling_price)}</td>
               {owner && <><td className="r">{o.cost_known ? fmt(o.cost) : <span className="chip warn">cost needed</span>}</td>
