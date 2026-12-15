@@ -75,7 +75,7 @@ table.t{width:100%;border-collapse:collapse}
 .t tbody tr:hover td{background:#fafafa}
 .t .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .t .m,.m{color:var(--muted-fg)}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;border:1px solid var(--border);background:#fff;font-size:12px;font-weight:500;line-height:1.6}
+.chip{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;border:1px solid var(--border);background:#fff;font-size:12px;font-weight:500;line-height:1.6}
 .chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--muted-fg)}
 a.chip{cursor:pointer}
 .chip.koko::before{background:#e8467c}.chip.onepay::before{background:#2b7cff}.chip.payhere::before{background:var(--ok)}.chip.cash::before{background:#f59e0b}.chip.bank::before{background:#6a17cf}
