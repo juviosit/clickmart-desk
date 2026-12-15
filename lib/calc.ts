@@ -35,8 +35,9 @@ export function invoiceFor(price: number, method: string, s: Settings, delivery 
 
 export const expenseTotal = (e: Expense) => r2(num(e.amount) * (num(e.quantity) || 1));
 
-// Website orders only count once paid (processing/completed); cancelled, refunded, failed, on-hold and pending are left out.
-export const isCounted = (o: { woo_status?: string | null }) => !o.woo_status || ['processing', 'completed'].includes(o.woo_status);
+// Website orders count unless they are pending, on-hold, cancelled, refunded or failed. Custom stages such as "At Courier" still count.
+export const NOT_COUNTED = ['pending', 'on-hold', 'cancelled', 'refunded', 'failed', 'trash', 'checkout-draft'];
+export const isCounted = (o: { woo_status?: string | null }) => !o.woo_status || !NOT_COUNTED.includes(o.woo_status);
 export const isCash = (o: { payment_method: string }) => o.payment_method === 'Cash';
 
 export function summarize(all: Order[], expenses: Expense[], s: Settings) {

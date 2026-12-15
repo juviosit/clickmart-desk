@@ -5,7 +5,7 @@ import { admin } from '@/lib/supabase/admin';
 import { requireOwner, requireSession, OWNER_EMAIL } from '@/lib/auth';
 import { getSettings } from '@/lib/data';
 import { invoiceFor, num, r2, type Settings } from '@/lib/calc';
-import { createWooOrder, wooConfigured } from '@/lib/woo';
+import { createWooOrder, setWooOrderStatus, wooConfigured } from '@/lib/woo';
 
 const s = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? '').trim(); return v === '' ? null : v; };
 
@@ -61,6 +61,21 @@ export async function saveSale(fd: FormData) {
   redirect(`/invoice/${data.id}?woo=${woo}${wooWhy ? `&why=${encodeURIComponent(wooWhy.slice(0, 160))}` : ''}`);
 }
 
+// Changes the order's status on clickmart.lk (website orders only) and mirrors it here.
+export async function setOrderStatus(fd: FormData) {
+  await requireSession();
+  const id = String(fd.get('id'));
+  const status = String(fd.get('status') || '').replace(/^wc-/, '');
+  const back = String(fd.get('back') || '/sales');
+  const base = back.startsWith('/') && !back.startsWith('//') ? back.split('&t=')[0] : '/sales';
+  const sep = base.includes('?') ? '&' : '?';
+  const db = admin();
+  const { data: o } = await db.from('orders').select('id,woo_order_id').eq('id', id).maybeSingle();
+  if (!o?.woo_order_id || !status) redirect(`${base}${sep}t=${Date.now()}`);
+  const r = await setWooOrderStatus(o.woo_order_id, status);
+  if (r.ok) await db.from('orders').update({ woo_status: status }).eq('id', id);
+  revalidatePath('/', 'layout');
+  redirect(`${base}${sep}t=${Date.now()}${r.ok ? '' : `&err=${encodeURIComponent(r.error.slice(0, 140))}`}`);
 }
 
 export async function deleteSale(fd: FormData) {

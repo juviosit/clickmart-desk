@@ -183,3 +183,8 @@ form[data-busy]{cursor:progress}
   .savebar b{font-size:17px}
   .savebar .btn{flex:none;padding:0 22px}
 }
+/* website status buttons */
+.stbtns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.stmore summary{list-style:none;cursor:pointer}.stmore summary::-webkit-details-marker{display:none}
+.stmore[open]{flex-basis:100%}
+.stmore>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}

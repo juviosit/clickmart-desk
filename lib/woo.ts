@@ -101,3 +101,30 @@ export async function createWooOrder(o: {
     return { ok: false, error: e?.message || 'network error' };
   }
 }
+
+export type WooStatus = { slug: string; name: string };
+const STANDARD: WooStatus[] = [
+  { slug: 'pending', name: 'Pending payment' }, { slug: 'processing', name: 'Processing' }, { slug: 'on-hold', name: 'On hold' },
+  { slug: 'completed', name: 'Completed' }, { slug: 'cancelled', name: 'Cancelled' }, { slug: 'refunded', name: 'Refunded' }, { slug: 'failed', name: 'Failed' },
+];
+const authHeaders = () => ({ Authorization: `Basic ${Buffer.from(`${process.env.WC_KEY}:${process.env.WC_SECRET}`).toString('base64')}`, 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': UA });
+
+/** Order statuses registered on the website, including custom ones such as "At Courier". */
+export async function getWooStatuses(): Promise<WooStatus[]> {
+  if (!wooConfigured()) return STANDARD;
+  try {
+    const res = await fetch(`${BASE()}/wp-json/wc/v3/reports/orders/totals`, { headers: authHeaders(), next: { revalidate: 600 } });
+    if (!res.ok) return STANDARD;
+    const list = ((await res.json()) as any[]).map((s) => ({ slug: String(s.slug).replace(/^wc-/, ''), name: String(s.name) }));
+    return list.length ? list : STANDARD;
+  } catch { return STANDARD; }
+}
+
+export async function setWooOrderStatus(wooId: number, status: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!wooConfigured()) return { ok: false, error: 'WC_KEY / WC_SECRET not set' };
+  try {
+    const res = await fetch(`${BASE()}/wp-json/wc/v3/orders/${wooId}`, { method: 'PUT', headers: authHeaders(), body: JSON.stringify({ status }) });
+    if (!res.ok) { const j = await res.json().catch(() => ({})); return { ok: false, error: j?.message || `HTTP ${res.status}` }; }
+    return { ok: true };
+  } catch (e: any) { return { ok: false, error: e?.message || 'network error' }; }
+}
