@@ -22,3 +22,4 @@ All data access goes through the server using the service-role key after the use
 ## Rules
 Customer pays = price + gateway fee % + delivery. Revenue = price - cost (gateway fee and delivery are pass-through).
 Net = revenue - all expenses. Partner total = partner share % of net + expenses the partner paid (reimbursed).
+Live at desk.clickmart.lk (Vercel).
