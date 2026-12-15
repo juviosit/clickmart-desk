@@ -18,7 +18,7 @@ export default async function EditSale({ params }: { params: Promise<{ id: strin
       <SaleForm action={saveSale} settings={settings} isOwner mode="edit"
         init={{ id: o.id, order_date: o.order_date, order_ref: o.order_ref, product_name: o.product_name, product_url: o.product_url, woo_product_id: o.woo_product_id,
           payment_method: o.payment_method, selling_price: Number(o.selling_price), cost: Number(o.cost), delivery_charge: Number(o.delivery_charge),
-          customer_name: o.customer_name, customer_phone: o.customer_phone, notes: o.notes }} />
+          customer_name: o.customer_name, customer_phone: o.customer_phone, customer_email: o.customer_email, notes: o.notes }} />
     </>
   );
 }

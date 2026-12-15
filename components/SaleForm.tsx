@@ -5,7 +5,7 @@ type P = { id: number; name: string; permalink: string; price: number; image: st
 type Init = {
   id?: string; order_date: string; order_ref?: string | null; product_name: string; product_url?: string | null;
   woo_product_id?: number | null; payment_method: string; selling_price: number; cost: number; delivery_charge: number;
-  customer_name?: string | null; customer_phone?: string | null; notes?: string | null;
+  customer_name?: string | null; customer_phone?: string | null; customer_email?: string | null; notes?: string | null;
 };
 
 export default function SaleForm({
@@ -77,12 +77,13 @@ export default function SaleForm({
         </div>
         <div className="row">
           <div className="field"><label>Customer name</label><input name="customer_name" defaultValue={init.customer_name ?? ''} /></div>
-          <div className="field"><label>Customer phone</label><input name="customer_phone" defaultValue={init.customer_phone ?? ''} /></div>
+          <div className="field"><label>Customer phone</label><input name="customer_phone" type="tel" inputMode="tel" defaultValue={init.customer_phone ?? ''} /></div>
+          <div className="field"><label>Customer email</label><input name="customer_email" type="email" inputMode="email" autoCapitalize="off" defaultValue={init.customer_email ?? ''} placeholder="name@example.com" /></div>
         </div>
         <div className="field"><label>Notes</label><textarea name="notes" rows={2} defaultValue={init.notes ?? ''} /></div>
         {mode === 'new' && method === 'Cash' && (
           <label style={{ display: 'flex', gap: 10, alignItems: 'center', textTransform: 'none', letterSpacing: 0, fontFamily: 'inherit', fontSize: 13, color: 'var(--ink)' }}>
-            <input type="checkbox" name="sync_site" defaultChecked style={{ width: 'auto' }} /> Also create this order on clickmart.lk
+            <input type="checkbox" name="sync_site" defaultChecked style={{ width: 'auto' }} /> Also create this order on clickmart.lk, give the customer a website account and email them the order (needs their email)
           </label>
         )}
       </div>

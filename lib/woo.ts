@@ -23,16 +23,38 @@ export const wooConfigured = () => Boolean(process.env.WC_KEY && process.env.WC_
 
 export async function createWooOrder(o: {
   productId: number | null; name: string; price: number; delivery: number; method: string;
-  customer: string | null; phone: string | null; invoice: string; note: string | null;
-}): Promise<{ ok: true; id: number } | { ok: false; error: string }> {
+  customer: string | null; phone: string | null; email?: string | null; invoice: string; note: string | null;
+}): Promise<{ ok: true; id: number; account: 'created' | 'existing' | 'none' } | { ok: false; error: string }> {
   if (!wooConfigured()) return { ok: false, error: 'not configured' };
   const auth = Buffer.from(`${process.env.WC_KEY}:${process.env.WC_SECRET}`).toString('base64');
+  const headers = { Authorization: `Basic ${auth}`, 'Content-Type': 'application/json' };
+  // Find or create the customer's website account so the order is attached to it.
+  let customerId = 0;
+  let account: 'created' | 'existing' | 'none' = 'none';
+  const email = (o.email || '').trim().toLowerCase();
+  if (email) {
+    try {
+      const found = await fetch(`${BASE()}/wp-json/wc/v3/customers?email=${encodeURIComponent(email)}`, { headers });
+      const list = found.ok ? ((await found.json()) as any[]) : [];
+      if (list[0]?.id) { customerId = list[0].id; account = 'existing'; }
+      else {
+        const [first, ...rest] = (o.customer || '').trim().split(/\s+/);
+        const made = await fetch(`${BASE()}/wp-json/wc/v3/customers`, {
+          method: 'POST', headers,
+          body: JSON.stringify({ email, first_name: first || 'Customer', last_name: rest.join(' '), billing: { first_name: first || '', last_name: rest.join(' '), email, phone: o.phone || '' } }),
+        });
+        const mj = await made.json();
+        if (made.ok && mj?.id) { customerId = mj.id; account = 'created'; }
+      }
+    } catch { /* fall back to a guest order below */ }
+  }
   const body = {
-    status: 'completed',
+    status: process.env.WC_ORDER_STATUS || 'processing',
     set_paid: true,
+    ...(customerId ? { customer_id: customerId } : {}),
     payment_method: o.method.toLowerCase().replace(/\s+/g, '_'),
     payment_method_title: o.method,
-    billing: { first_name: o.customer || 'Walk-in customer', phone: o.phone || '' },
+    billing: { first_name: o.customer || 'Walk-in customer', phone: o.phone || '', ...(email ? { email } : {}) },
     customer_note: o.note || '',
     line_items: [o.productId
       ? { product_id: o.productId, quantity: 1, subtotal: o.price.toFixed(2), total: o.price.toFixed(2) }
@@ -43,12 +65,12 @@ export async function createWooOrder(o: {
   try {
     const res = await fetch(`${BASE()}/wp-json/wc/v3/orders`, {
       method: 'POST',
-      headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(body),
     });
     const j = await res.json();
     if (!res.ok) return { ok: false, error: j?.message || `HTTP ${res.status}` };
-    return { ok: true, id: j.id };
+    return { ok: true, id: j.id, account };
   } catch (e: any) {
     return { ok: false, error: e?.message || 'network error' };
   }

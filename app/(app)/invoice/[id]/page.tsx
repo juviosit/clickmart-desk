@@ -23,7 +23,7 @@ export default async function Invoice({ params, searchParams }: { params: Promis
         </div>
         <div style={{ margin: '28px 0' }}>
           <div className="eyebrow">Billed to</div>
-          <b>{o.customer_name || 'Walk-in customer'}</b>{o.customer_phone && <div style={{ color: 'var(--muted)' }}>{o.customer_phone}</div>}
+          <b>{o.customer_name || 'Walk-in customer'}</b>{o.customer_phone && <div style={{ color: 'var(--muted)' }}>{o.customer_phone}</div>}{o.customer_email && <div style={{ color: 'var(--muted)' }}>{o.customer_email}</div>}
         </div>
         <table className="t"><thead><tr><th>Item</th><th className="r">Amount (LKR)</th></tr></thead><tbody>
           <tr><td>{o.product_name}</td><td className="r">{fmt(Number(o.selling_price))}</td></tr>

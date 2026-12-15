@@ -23,7 +23,7 @@ export async function saveSale(fd: FormData) {
     order_date: s(fd, 'order_date'), product_name: s(fd, 'product_name'), product_url: s(fd, 'product_url'),
     woo_product_id: s(fd, 'woo_product_id') ? Number(s(fd, 'woo_product_id')) : null,
     payment_method: method, selling_price: price, fee_rate: rate, delivery_charge: delivery, invoice_amount: invoice,
-    customer_name: s(fd, 'customer_name'), customer_phone: s(fd, 'customer_phone'), notes: s(fd, 'notes'),
+    customer_name: s(fd, 'customer_name'), customer_phone: s(fd, 'customer_phone'), customer_email: s(fd, 'customer_email')?.toLowerCase() ?? null, notes: s(fd, 'notes'),
   };
   const ref = s(fd, 'order_ref');
   if (ref) row.order_ref = ref;
@@ -43,7 +43,7 @@ export async function saveSale(fd: FormData) {
   if (method === 'Cash' && fd.get('sync_site') && wooConfigured()) {
     const res = await createWooOrder({
       productId: data.woo_product_id, name: data.product_name, price, delivery, method,
-      customer: data.customer_name, phone: data.customer_phone, invoice: data.order_ref, note: data.notes,
+      customer: data.customer_name, phone: data.customer_phone, email: data.customer_email, invoice: data.order_ref, note: data.notes,
     });
     if (res.ok) { await db.from('orders').update({ woo_order_id: res.id }).eq('id', data.id); woo = 'ok'; } else woo = 'fail';
   }

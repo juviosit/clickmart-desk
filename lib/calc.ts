@@ -13,7 +13,7 @@ export type Order = {
   id: string; order_ref: string | null; order_date: string; product_name: string; product_url: string | null;
   woo_product_id: number | null; woo_order_id: number | null; payment_method: string; selling_price: number; cost: number;
   cost_known: boolean; fee_rate: number; delivery_charge: number; invoice_amount: number; source: string;
-  customer_name: string | null; customer_phone: string | null; notes: string | null; created_at: string;
+  customer_name: string | null; customer_phone: string | null; customer_email?: string | null; notes: string | null; created_at: string;
 };
 export type Expense = {
   id: string; expense_date: string; description: string; category: string | null; amount: number; quantity: number;
