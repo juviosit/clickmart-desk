@@ -27,6 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ];
   const rest: NavItem[] = [
     { href: '/products', label: 'Products', icon: 'products' },
+    ...(owner ? [{ href: '/payouts', label: 'Payouts', icon: 'payouts' }, { href: '/team', label: 'Team', icon: 'team' }, { href: '/settings', label: 'Settings', icon: 'settings' }, { href: '/activity', label: 'Activity', icon: 'activity' }] : []),
     { href: '/account', label: 'Account', icon: 'account' },
   ];
   return (

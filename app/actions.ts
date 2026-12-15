@@ -57,6 +57,7 @@ export async function saveSale(fd: FormData) {
   if (id) {
     let { error } = await db.from('orders').update(row).eq('id', id);
     if (error && 'woo_lines' in row) { delete row.woo_lines; await db.from('orders').update(row).eq('id', id); } // older database
+    await audit({ id: user.id, email: profile.email }, 'sale.edit', `${row.product_name} · ${price} · cost ${row.cost}`);
     revalidatePath('/', 'layout');
     redirect('/sales');
   }
@@ -103,8 +104,10 @@ export async function saveSale(fd: FormData) {
 }
 
 export async function deleteSale(fd: FormData) {
-  await requireSession();
+  const { profile, user } = await requireSession();
+  const { data: o } = await admin().from('orders').select('order_ref,product_name,selling_price').eq('id', String(fd.get('id'))).maybeSingle();
   await admin().from('orders').delete().eq('id', String(fd.get('id')));
+  await audit({ id: user.id, email: profile.email }, 'sale.delete', o ? `${o.order_ref ?? ''} ${o.product_name} · ${o.selling_price}` : String(fd.get('id')));
   revalidatePath('/', 'layout');
   redirect('/sales');
 }
@@ -151,14 +154,16 @@ export async function markBalancePaid(fd: FormData) {
   redirect('/payouts');
 }
 export async function deleteExpense(fd: FormData) {
-  await requireOwner();
+  const { profile, user } = await requireOwner();
+  const { data: x } = await admin().from('expenses').select('description,amount').eq('id', String(fd.get('id'))).maybeSingle();
+  await audit({ id: user.id, email: profile.email }, 'expense.delete', x ? `${x.description} · ${x.amount}` : '');
   await admin().from('expenses').delete().eq('id', String(fd.get('id')));
   revalidatePath('/', 'layout');
   redirect('/expenses');
 }
 
 export async function saveSettings(fd: FormData) {
-  await requireOwner();
+  const { profile, user } = await requireOwner();
   const cur = await getSettings();
   const fees: Record<string, number> = {};
   for (const m of Object.keys(cur.fees)) fees[m] = num(fd.get(`fee_${m}`));
@@ -167,6 +172,7 @@ export async function saveSettings(fd: FormData) {
     partnerName: String(fd.get('partnerName') || 'Partner'),
   };
   await admin().from('settings').upsert({ key: 'app', value });
+  await audit({ id: user.id, email: profile.email }, 'settings.save', JSON.stringify(value));
   revalidatePath('/', 'layout');
   redirect('/settings?saved=1');
 }
@@ -211,19 +217,21 @@ export async function setupOwner(fd: FormData) {
 }
 
 export async function addUser(fd: FormData) {
-  await requireOwner();
+  const { profile, user } = await requireOwner();
   const email = String(fd.get('email') ?? '').trim().toLowerCase();
   const pw = String(fd.get('password') ?? '');
   if (!email || pw.length < 10) redirect('/team?u=weak');
   const { error } = await admin().auth.admin.createUser({ email, password: pw, email_confirm: true });
+  await audit({ id: user.id, email: profile.email }, 'user.add', email);
   redirect(error ? '/team?u=fail' : '/team?u=added');
 }
 
 export async function resetUserPassword(fd: FormData) {
-  await requireOwner();
+  const { profile, user } = await requireOwner();
   const pw = String(fd.get('password') ?? '');
   if (pw.length < 10) redirect('/team?u=weak');
   const { error } = await admin().auth.admin.updateUserById(String(fd.get('id')), { password: pw });
+  await audit({ id: user.id, email: profile.email }, 'user.password_reset', String(fd.get('id')));
   redirect(error ? '/team?u=fail' : '/team?u=reset');
 }
 
