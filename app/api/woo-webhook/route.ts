@@ -55,6 +55,7 @@ export async function POST(req: Request) {
   const partial = refunded > 0 && status !== 'refunded';
   const price = r2(Math.max(0, itemsTotal - (partial ? refunded : 0)));
   const row: Record<string, unknown> = {
+    order_ref: String(o.number || o.id),
     order_date: String(o.date_created || new Date().toISOString()).slice(0, 10),
     product_name: items.map((l) => (n(l.quantity) > 1 ? `${l.name} ×${l.quantity}` : l.name)).join(', ').slice(0, 300) || 'Website order',
     woo_product_id: items[0]?.product_id || null,
