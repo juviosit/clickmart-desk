@@ -41,7 +41,9 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
             <tr><td className="m">Online orders (cash sales are separate)</td><td className="r">{t.orderCount}</td></tr>
             <tr><td className="m">Revenue (price − cost)</td><td className="r">{fmt(t.revenue)}</td></tr>
             <tr><td className="m">Expenses</td><td className="r">− {fmt(t.expensesTotal)}</td></tr>
-            <tr><td className="m">To split</td><td className="r">{fmt(t.pool)}</td></tr>
+            <tr><td className="m">Net after expenses</td><td className="r">{fmt(t.pool)}</td></tr>
+            <tr><td className="m">Company capital ({settings.capitalPct}%)</td><td className="r">− {fmt(t.capital)}</td></tr>
+            <tr><td className="m">To split</td><td className="r">{fmt(t.distributable)}</td></tr>
             <tr><td className="m">{settings.partnerName}&apos;s {settings.partnerShare}% share</td><td className="r">{fmt(t.partnerShare)}</td></tr>
             <tr><td className="m">Reimbursements to {settings.partnerName}</td><td className="r">{fmt(t.partnerPaid)}</td></tr>
             <tr><td style={{ fontWeight: 700 }}>Total payable</td><td className="r" style={{ fontWeight: 700, fontSize: 18 }}>LKR {fmt(t.partnerTotal)}</td></tr>

@@ -36,7 +36,7 @@ export async function buildPayoutPdf(snap: any): Promise<Uint8Array> {
     [`Orders in period`, String(t.orderCount)],
     ['Revenue (selling price minus supplier cost)', fmt(t.revenue)],
     ['Less: expenses', `- ${fmt(t.expensesTotal)}`],
-    ['Amount to split', fmt(t.pool)],
+    ...(t.capital != null ? ([['Net after expenses', fmt(t.pool)], [`Less: company capital (${snap.capitalPct}%)`, `- ${fmt(t.capital)}`], ['Amount to split', fmt(t.distributable)]] as [string, string][]) : ([['Amount to split', fmt(t.pool)]] as [string, string][])),
     [`${snap.partnerName}'s share (${snap.sharePct}%)`, fmt(t.partnerShare)],
     [`Plus: reimbursement of expenses paid by ${snap.partnerName}`, fmt(t.partnerPaid)],
   ];

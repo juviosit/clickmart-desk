@@ -90,7 +90,7 @@ export async function saveSettings(fd: FormData) {
   const fees: Record<string, number> = {};
   for (const m of Object.keys(cur.fees)) fees[m] = num(fd.get(`fee_${m}`));
   const value: Settings = {
-    fees, delivery: num(fd.get('delivery')), partnerShare: num(fd.get('partnerShare')),
+    fees, delivery: num(fd.get('delivery')), partnerShare: num(fd.get('partnerShare')), capitalPct: num(fd.get('capitalPct')),
     partnerName: String(fd.get('partnerName') || 'Partner'),
   };
   await admin().from('settings').upsert({ key: 'app', value });
@@ -108,7 +108,7 @@ export async function generatePayout(fd: FormData) {
   const [orders, expenses] = await Promise.all([getOrders({ from, to }), getExpenses({ from, to })]);
   const t = summarize(orders, expenses, settings);
   const snapshot = {
-    from, to, lines, partnerName: settings.partnerName, sharePct: settings.partnerShare, totals: t,
+    from, to, lines, partnerName: settings.partnerName, sharePct: settings.partnerShare, capitalPct: settings.capitalPct, totals: t,
     expenses: expenses.map((e) => ({ date: e.expense_date, description: e.description, category: e.category, paid_by: e.paid_by, amount: e.amount, quantity: e.quantity, total: expenseTotal(e) })),
     orders: orders.filter((o) => o.payment_method !== 'Cash').map((o) => ({ date: o.order_date, ref: o.order_ref, product: o.product_name, price: o.selling_price, cost: o.cost, revenue: r2(o.selling_price - o.cost) })),
   };

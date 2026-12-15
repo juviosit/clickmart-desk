@@ -30,8 +30,8 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         <div className="grid g4" style={{ marginTop: 16 }}>
           <div className="card stat"><div className="l">Revenue</div><div className="v">{fmt(t.revenue)}</div><div className="s">selling price − cost</div></div>
           <div className="card stat"><div className="l">Expenses</div><div className="v">{fmt(t.expensesTotal)}</div><div className="s">all recorded expenses</div></div>
-          <div className="card stat"><div className="l">To split</div><div className="v">{fmt(t.pool)}</div><div className="s">revenue − expenses</div></div>
-          <div className="card stat hi"><div className="l">{settings.partnerName}&apos;s payout</div><div className="v">{fmt(t.partnerTotal)}</div><div className="s">{settings.partnerShare}% share + {fmt(t.partnerPaid)} reimbursed</div></div>
+          <div className="card stat"><div className="l">Company capital</div><div className="v">{fmt(t.capital)}</div><div className="s">{settings.capitalPct}% of net, set aside</div></div>
+          <div className="card stat hi"><div className="l">{settings.partnerName}&apos;s payout</div><div className="v">{fmt(t.partnerTotal)}</div><div className="s">{settings.partnerShare}% of what's left after capital + {fmt(t.partnerPaid)} reimbursed</div></div>
         </div>
       ) : (
         <div className="grid g3" style={{ marginTop: 16 }}>

@@ -1,11 +1,12 @@
 export const METHODS = ['Koko', 'OnePay', 'PayHere', 'Bank Transfer', 'Cash'] as const;
 
-export type Settings = { fees: Record<string, number>; delivery: number; partnerShare: number; partnerName: string };
+export type Settings = { fees: Record<string, number>; delivery: number; partnerShare: number; partnerName: string; capitalPct: number };
 export const DEFAULT_SETTINGS: Settings = {
   fees: { Koko: 12, OnePay: 6, PayHere: 6, 'Bank Transfer': 0, Cash: 0 },
   delivery: 1000,
   partnerShare: 50,
   partnerName: 'Kasun',
+  capitalPct: 20,
 };
 
 export type Order = {
@@ -47,10 +48,12 @@ export function summarize(all: Order[], expenses: Expense[], s: Settings) {
   const expensesTotal = r2(expenses.reduce((a, e) => a + expenseTotal(e), 0));
   const partnerPaid = r2(expenses.filter((e) => e.paid_by === 'partner').reduce((a, e) => a + expenseTotal(e), 0));
   const pool = r2(revenue - expensesTotal);
-  const partnerShare = r2((pool * s.partnerShare) / 100);
+  const capital = r2((Math.max(0, pool) * num(s.capitalPct)) / 100);
+  const distributable = r2(pool - capital);
+  const partnerShare = r2((distributable * s.partnerShare) / 100);
   return {
     orderCount: orders.length, cashCount: cash.length, cashCollected, cashRevenue, revenue, fees, invoiced, expensesTotal, partnerPaid, pool,
-    partnerShare, partnerTotal: r2(partnerShare + partnerPaid), ownerTotal: r2(pool - partnerShare),
+    partnerShare, partnerTotal: r2(partnerShare + partnerPaid), ownerTotal: r2(distributable - partnerShare), capital, distributable,
   };
 }
 
