@@ -18,7 +18,7 @@ export type Order = {
 export type Expense = {
   id: string; expense_date: string; description: string; category: string | null; amount: number; quantity: number;
   paid_by: 'company' | 'owner' | 'partner'; created_at: string;
-  reference?: string | null; has_receipt?: boolean; created_by?: string | null;
+  reference?: string | null; recurring_id?: string | null; has_receipt?: boolean; created_by?: string | null;
 };
 
 export const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;

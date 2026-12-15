@@ -71,6 +71,23 @@ export async function saveExpense(fd: FormData) {
   revalidatePath('/', 'layout');
   redirect('/expenses');
 }
+export async function saveRecurring(fd: FormData) {
+  await requireOwner();
+  const month = String(fd.get('start_month') || '').slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(month) || !s(fd, 'description')) redirect('/expenses');
+  await admin().from('recurring_expenses').insert({
+    description: s(fd, 'description'), category: s(fd, 'category'), amount: num(fd.get('amount')),
+    paid_by: String(fd.get('paid_by') || 'company'), start_month: `${month}-01`,
+  });
+  revalidatePath('/', 'layout');
+  redirect('/expenses');
+}
+export async function stopRecurring(fd: FormData) {
+  await requireOwner();
+  await admin().from('recurring_expenses').update({ active: false }).eq('id', String(fd.get('id')));
+  revalidatePath('/', 'layout');
+  redirect('/expenses');
+}
 export async function markBalancePaid(fd: FormData) {
   await requireOwner();
   await admin().from('balances').update({ paid_at: new Date().toISOString() }).eq('id', String(fd.get('id')));
