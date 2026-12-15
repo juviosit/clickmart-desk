@@ -50,7 +50,7 @@ export async function saveSale(fd: FormData) {
       productId: data.woo_product_id, name: data.product_name, price, delivery, method,
       customer: data.customer_name, phone: data.customer_phone, email: data.customer_email, invoice: data.order_ref, note: data.notes,
     });
-    if (res.ok) { await db.from('orders').update({ woo_order_id: res.id }).eq('id', data.id); woo = 'ok'; } else woo = 'fail';
+    if (res.ok) { await db.from('orders').update({ woo_order_id: res.id, order_ref: res.number }).eq('id', data.id); woo = 'ok'; } else woo = 'fail';
   }
   revalidatePath('/', 'layout');
   redirect(`/invoice/${data.id}?woo=${woo}`);

@@ -47,7 +47,7 @@ export const wooConfigured = () => Boolean(process.env.WC_KEY && process.env.WC_
 export async function createWooOrder(o: {
   productId: number | null; name: string; price: number; delivery: number; method: string;
   customer: string | null; phone: string | null; email?: string | null; invoice: string; note: string | null;
-}): Promise<{ ok: true; id: number; account: 'created' | 'existing' | 'none' } | { ok: false; error: string }> {
+}): Promise<{ ok: true; id: number; number: string; account: 'created' | 'existing' | 'none' } | { ok: false; error: string }> {
   if (!wooConfigured()) return { ok: false, error: 'not configured' };
   const auth = Buffer.from(`${process.env.WC_KEY}:${process.env.WC_SECRET}`).toString('base64');
   const headers = { Authorization: `Basic ${auth}`, 'Content-Type': 'application/json' };
@@ -95,7 +95,7 @@ export async function createWooOrder(o: {
     });
     const j = await res.json();
     if (!res.ok) return { ok: false, error: j?.message || `HTTP ${res.status}` };
-    return { ok: true, id: j.id, account };
+    return { ok: true, id: j.id, number: String(j.number || j.id), account };
   } catch (e: any) {
     return { ok: false, error: e?.message || 'network error' };
   }
