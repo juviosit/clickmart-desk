@@ -31,14 +31,16 @@ export async function createWooOrder(o: {
   // Find or create the customer's website account so the order is attached to it.
   let customerId = 0;
   let account: 'created' | 'existing' | 'none' = 'none';
-  const email = (o.email || '').trim().toLowerCase();
-  if (email) {
+  // No customer email: attach the order to a shared default account instead.
+  const usingDefault = !(o.email || '').trim();
+  const email = ((o.email || '').trim() || process.env.WC_DEFAULT_EMAIL || 'shop@clickmart.lk').toLowerCase();
+  {
     try {
       const found = await fetch(`${BASE()}/wp-json/wc/v3/customers?email=${encodeURIComponent(email)}`, { headers });
       const list = found.ok ? ((await found.json()) as any[]) : [];
       if (list[0]?.id) { customerId = list[0].id; account = 'existing'; }
       else {
-        const [first, ...rest] = (o.customer || '').trim().split(/\s+/);
+        const [first, ...rest] = (usingDefault ? 'Walk-in Customer' : (o.customer || '')).trim().split(/\s+/);
         const made = await fetch(`${BASE()}/wp-json/wc/v3/customers`, {
           method: 'POST', headers,
           body: JSON.stringify({ email, first_name: first || 'Customer', last_name: rest.join(' '), billing: { first_name: first || '', last_name: rest.join(' '), email, phone: o.phone || '' } }),
