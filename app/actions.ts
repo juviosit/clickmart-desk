@@ -88,6 +88,7 @@ export async function saveRecurring(fd: FormData) {
     description: s(fd, 'description'), category: s(fd, 'category'), amount: num(fd.get('amount')),
     paid_by: String(fd.get('paid_by') || 'company'), start_month: `${month}-01`,
   });
+  (await import('@/lib/data')).materializeRecurring(true).catch(() => {});
   revalidatePath('/', 'layout');
   redirect('/expenses');
 }

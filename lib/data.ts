@@ -16,7 +16,10 @@ export async function getOrders(range: { from?: string; to?: string } = {}, incl
   return includeAll ? all : all.filter(isCounted);
 }
 // Adds one expense row per month for every active recurring item, up to the current month. Safe to call repeatedly.
-export async function materializeRecurring() {
+let lastMaterialized = 0;
+export async function materializeRecurring(force = false) {
+  if (!force && Date.now() - lastMaterialized < 10 * 60_000) return;
+  lastMaterialized = Date.now();
   const db = admin();
   const { data: rs } = await db.from('recurring_expenses').select('*').eq('active', true);
   if (!rs?.length) return;
