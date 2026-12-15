@@ -1,0 +1,37 @@
+import Link from 'next/link';
+import { requireSession } from '@/lib/auth';
+import { getMonths, getOrders } from '@/lib/data';
+import { fmt, rangeFor } from '@/lib/calc';
+import Pills, { methodClass } from '@/components/Pills';
+
+export default async function Sales({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
+  const { profile } = await requireSession();
+  const owner = profile.role === 'owner';
+  const months = await getMonths();
+  const { p: pp } = await searchParams;
+  const p = pp ?? 'all';
+  const orders = await getOrders(rangeFor(p));
+  return (
+    <>
+      <div className="hero"><div><div className="eyebrow">Sales</div><h1>Order log</h1><p>{orders.length} orders</p></div><Link href="/sales/new" className="btn">+ New sale</Link></div>
+      <Pills base="/sales" months={months} active={p} />
+      <div className="card" style={{ padding: 6, marginTop: 16, overflowX: 'auto' }}>
+        <table className="t"><thead><tr>
+          <th>Date</th><th>Ref</th><th>Product</th><th>Method</th><th className="r">Price</th>
+          {owner && <><th className="r">Cost</th><th className="r">Revenue</th></>}<th className="r">Invoice</th><th></th></tr></thead>
+          <tbody>{orders.map((o) => (
+            <tr key={o.id}>
+              <td className="m">{o.order_date}</td><td>{o.order_ref}</td>
+              <td>{o.product_url ? <a href={o.product_url} target="_blank">{o.product_name}</a> : o.product_name}
+                {o.woo_order_id && <span className="chip ok" style={{ marginLeft: 8 }}>on site</span>}</td>
+              <td><span className={`chip ${methodClass(o.payment_method)}`}>{o.payment_method}</span></td>
+              <td className="r">{fmt(o.selling_price)}</td>
+              {owner && <><td className="r">{o.cost_known ? fmt(o.cost) : <span className="chip warn">cost needed</span>}</td>
+                <td className="r">{fmt(o.selling_price - o.cost)}</td></>}
+              <td className="r">{fmt(o.invoice_amount)}</td>
+              <td className="r"><Link href={`/invoice/${o.id}`} className="btn ghost sm">Invoice</Link>{owner && <> <Link href={`/sales/${o.id}`} className="btn ghost sm">Edit</Link></>}</td>
+            </tr>))}</tbody></table>
+      </div>
+    </>
+  );
+}

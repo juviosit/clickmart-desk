@@ -1,0 +1,19 @@
+import { requireSession } from '@/lib/auth';
+import { getSettings } from '@/lib/data';
+import { saveSale } from '@/app/actions';
+import { today } from '@/lib/calc';
+import SaleForm from '@/components/SaleForm';
+
+export default async function NewSale({ searchParams }: { searchParams: Promise<{ e?: string }> }) {
+  const { profile } = await requireSession();
+  const settings = await getSettings();
+  const { e } = await searchParams;
+  return (
+    <>
+      <div className="hero"><div><div className="eyebrow">New sale</div><h1>Log a sale</h1><p>Cash sales get an invoice and can be created on clickmart.lk at the same time.</p></div></div>
+      {e && <div className="note bad" style={{ marginBottom: 14 }}>Could not save that sale. Check the fields and try again.</div>}
+      <SaleForm action={saveSale} settings={settings} isOwner={profile.role === 'owner'} mode="new"
+        init={{ order_date: today(), product_name: '', payment_method: 'Cash', selling_price: 0, cost: 0, delivery_charge: settings.delivery }} />
+    </>
+  );
+}

@@ -1,0 +1,41 @@
+import { requireSession } from '@/lib/auth';
+import { admin } from '@/lib/supabase/admin';
+import { notFound } from 'next/navigation';
+import { fmt } from '@/lib/calc';
+import PrintButton from '@/components/PrintButton';
+
+export default async function Invoice({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ woo?: string }> }) {
+  await requireSession();
+  const { id } = await params; const { woo } = await searchParams;
+  const { data: o } = await admin().from('orders').select('*').eq('id', id).maybeSingle();
+  if (!o) notFound();
+  const fee = (Number(o.selling_price) * Number(o.fee_rate)) / 100;
+  return (
+    <>
+      {woo === 'ok' && <div className="note ok noprint">Created on clickmart.lk as order #{o.woo_order_id}.</div>}
+      {woo === 'fail' && <div className="note bad noprint">Sale saved, but it could not be created on clickmart.lk. Check the WooCommerce key in Vercel settings.</div>}
+      {woo === 'off' && o.source === 'cash' && <div className="note noprint">Sale saved here. Website sync is off for this sale.</div>}
+      <div className="invoice">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <div><img src="https://clickmart.lk/wp-content/uploads/2024/10/clickmart-blue-logo1.png" alt="ClickMart" style={{ height: 26 }} />
+            <div style={{ color: 'var(--muted)', marginTop: 8 }}>clickmart.lk</div></div>
+          <div style={{ textAlign: 'right' }}><div className="eyebrow" style={{ marginBottom: 6 }}>Invoice</div><h2 style={{ fontSize: 26 }}>{o.order_ref}</h2><div style={{ color: 'var(--muted)' }}>{o.order_date}</div></div>
+        </div>
+        <div style={{ margin: '28px 0' }}>
+          <div className="eyebrow">Billed to</div>
+          <b>{o.customer_name || 'Walk-in customer'}</b>{o.customer_phone && <div style={{ color: 'var(--muted)' }}>{o.customer_phone}</div>}
+        </div>
+        <table className="t"><thead><tr><th>Item</th><th className="r">Amount (LKR)</th></tr></thead><tbody>
+          <tr><td>{o.product_name}</td><td className="r">{fmt(Number(o.selling_price))}</td></tr>
+          {fee > 0 && <tr><td className="m">{o.payment_method} fee ({Number(o.fee_rate)}%)</td><td className="r">{fmt(fee)}</td></tr>}
+          {Number(o.delivery_charge) > 0 && <tr><td className="m">Delivery &amp; packing</td><td className="r">{fmt(Number(o.delivery_charge))}</td></tr>}
+          <tr><td style={{ fontWeight: 700 }}>Total</td><td className="r" style={{ fontWeight: 700, fontSize: 18 }}>{fmt(Number(o.invoice_amount))}</td></tr>
+        </tbody></table>
+        <div style={{ marginTop: 22, display: 'flex', justifyContent: 'space-between', color: 'var(--muted)' }}>
+          <span>Paid by <b style={{ color: 'var(--ink)' }}>{o.payment_method}</b></span><span>Thank you for shopping with ClickMart.</span>
+        </div>
+      </div>
+      <div className="noprint" style={{ textAlign: 'center' }}><PrintButton /></div>
+    </>
+  );
+}
