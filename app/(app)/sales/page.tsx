@@ -1,23 +1,19 @@
 import Link from 'next/link';
 import { requireSession } from '@/lib/auth';
 import { getMonths, getOrders } from '@/lib/data';
-import { fmt, rangeFor, isCounted } from '@/lib/calc';
+import { fmt, rangeFor, isCounted, statusLabel, statusTone } from '@/lib/calc';
 import Pills, { methodClass } from '@/components/Pills';
-import StatusButtons from '@/components/StatusButtons';
-import { getWooStatuses } from '@/lib/woo';
-import { setOrderStatus } from '@/app/actions';
 
-export default async function Sales({ searchParams }: { searchParams: Promise<{ p?: string; done?: string; to?: string; err?: string }> }) {
+export default async function Sales({ searchParams }: { searchParams: Promise<{ p?: string; done?: string; to?: string }> }) {
   const { profile } = await requireSession();
   const owner = profile.role === 'owner';
   const months = await getMonths();
-  const { p: pp, done, to, err } = await searchParams;
+  const { p: pp, done, to } = await searchParams;
   const p = pp ?? 'all';
-  const [orders, statuses] = await Promise.all([getOrders(rangeFor(p), true), getWooStatuses()]);
+  const orders = await getOrders(rangeFor(p), true);
   return (
     <>
       <div className="hero"><div><div className="eyebrow">Sales</div><h1>Order log</h1><p>{orders.length} orders</p></div><Link href="/sales/new" className="btn">+ New sale</Link></div>
-      {err && <div className="note bad" style={{ marginBottom: 14 }}>Could not change the status on clickmart.lk: {err}</div>}
       {done !== undefined && <div className="note ok" style={{ marginBottom: 14 }}>Sale saved and created on clickmart.lk{done ? ` as order #${done}` : ''}. WordPress will email the order to {to}, so no invoice is needed.</div>}
       <Pills base="/sales" months={months} active={p} />
       <div className="card" style={{ padding: 6, marginTop: 16, overflowX: 'auto' }}>
@@ -34,7 +30,7 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
               {owner && <><td className="r">{o.cost_known ? fmt(o.cost) : <span className="chip warn">cost needed</span>}</td>
                 <td className="r">{fmt(o.selling_price - o.cost)}</td></>}
               <td className="r">{fmt(o.invoice_amount)}</td>
-              <td>{o.woo_order_id ? <StatusButtons id={o.id} current={o.woo_status ?? null} statuses={statuses} action={setOrderStatus} /> : <span className="m">Not on website</span>}</td>
+              <td>{o.woo_order_id ? <span className={`chip ${statusTone(o.woo_status)}`}>{statusLabel(o.woo_status) || 'Synced'}</span> : <span className="m">Not on website</span>}</td>
               <td className="r"><Link href={`/invoice/${o.id}`} className="btn ghost sm">Invoice</Link>{owner && <> <Link href={`/sales/${o.id}`} className="btn ghost sm">Edit</Link></>}</td>
             </tr>))}</tbody></table>
       </div>

@@ -69,3 +69,16 @@ export function rangeFor(p: string | undefined): { from?: string; to?: string } 
   const last = new Date(y, m, 0).getDate();
   return { from: `${p}-01`, to: `${p}-${String(last).padStart(2, '0')}` };
 }
+
+/** Read-only label for a status that comes from the website (e.g. "at-courier" -> "At courier"). */
+export function statusLabel(slug?: string | null) {
+  if (!slug) return '';
+  const t = slug.replace(/^wc-/, '').replace(/-/g, ' ');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+export function statusTone(slug?: string | null) {
+  const x = (slug || '').replace(/^wc-/, '');
+  if (x === 'completed' || x === 'processing') return 'ok';
+  if (['pending', 'on-hold', 'cancelled', 'refunded', 'failed', 'trash'].includes(x)) return 'warn';
+  return '';
+}

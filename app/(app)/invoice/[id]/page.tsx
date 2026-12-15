@@ -3,16 +3,12 @@ import { admin } from '@/lib/supabase/admin';
 import { notFound } from 'next/navigation';
 import { fmt } from '@/lib/calc';
 import PrintButton from '@/components/PrintButton';
-import StatusButtons from '@/components/StatusButtons';
-import { getWooStatuses } from '@/lib/woo';
-import { setOrderStatus } from '@/app/actions';
 
 export default async function Invoice({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ woo?: string; why?: string }> }) {
   await requireSession();
   const { id } = await params; const { woo, why } = await searchParams;
   const { data: o } = await admin().from('orders').select('*').eq('id', id).maybeSingle();
   if (!o) notFound();
-  const statuses = o.woo_order_id ? await getWooStatuses() : [];
   let soldBy = '';
   if (o.created_by) {
     const { data: pr } = await admin().from('profiles').select('full_name,email').eq('id', o.created_by).maybeSingle();
@@ -47,7 +43,6 @@ export default async function Invoice({ params, searchParams }: { params: Promis
           <span>Paid via <b style={{ color: 'var(--foreground)' }}>{o.payment_method}</b>{soldBy && <> · Served by <b style={{ color: 'var(--foreground)' }}>{soldBy}</b></>}</span><span>Thank you for shopping with ClickMart.</span>
         </div>
       </div>
-      {o.woo_order_id && <div className="noprint" style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}><StatusButtons id={o.id} current={o.woo_status ?? null} statuses={statuses} action={setOrderStatus} /></div>}
       <div className="noprint" style={{ textAlign: 'center' }}><PrintButton /></div>
     </>
   );
