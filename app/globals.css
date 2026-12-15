@@ -149,3 +149,11 @@ input:focus,select:focus,textarea:focus{outline:2px solid color-mix(in srgb,var(
 @media(max-width:900px){.stat{padding:14px}.stat .v{font-size:20px}.stat .s{font-size:11px}}
 @media(max-width:340px){.g4,.g3,.g2{grid-template-columns:1fr}}
 @media print{.side,.topbar,.mbar,.sheet,.noprint{display:none!important}.shell{display:block}.main{padding:0;max-width:none}.invoice{border:0;margin:0}}
+
+/* busy feedback */
+.busybar{position:fixed;left:0;top:0;height:3px;width:0;background:var(--primary);z-index:100;opacity:0;pointer-events:none;transition:opacity .15s}
+.busybar.on{opacity:1;width:85%;transition:width 8s cubic-bezier(.1,.7,.2,1),opacity .1s}
+.btn:disabled{opacity:.55;cursor:progress}
+form[data-busy]{cursor:progress}
+.skel{background:linear-gradient(90deg,var(--muted) 25%,#eceef2 50%,var(--muted) 75%);background-size:200% 100%;animation:skel 1.2s infinite;border-radius:12px}
+@keyframes skel{to{background-position:-200% 0}}

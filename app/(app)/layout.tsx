@@ -5,6 +5,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { SideNav, MobileBar, type NavItem } from '@/components/Nav';
 import TableLabels from '@/components/TableLabels';
 import Icon from '@/components/Icon';
+import Busy from '@/components/Busy';
+import { Suspense } from 'react';
 
 async function signOut() {
   'use server';
@@ -46,6 +48,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </div>
       <MobileBar items={main} more={rest} email={profile.email} signOut={signOut} />
       <TableLabels />
+      <Suspense fallback={null}><Busy /></Suspense>
     </div>
   );
 }
