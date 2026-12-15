@@ -2,21 +2,44 @@ const BASE = () => (process.env.WC_URL || 'https://clickmart.lk').replace(/\/$/,
 
 export type WooProduct = { id: number; name: string; permalink: string; price: number; image: string | null };
 
-export async function searchProducts(q: string): Promise<WooProduct[]> {
-  const url = `${BASE()}/wp-json/wc/store/v1/products?per_page=8&search=${encodeURIComponent(q)}`;
-  const res = await fetch(url, { next: { revalidate: 60 } });
-  if (!res.ok) return [];
-  const list = (await res.json()) as any[];
-  return list.map((p) => {
-    const minor = Number(p.prices?.currency_minor_unit ?? 2);
-    return {
-      id: p.id,
-      name: String(p.name).replace(/&amp;/g, '&').replace(/&#8217;/g, '’'),
-      permalink: p.permalink,
-      price: Number(p.prices?.price ?? 0) / Math.pow(10, minor),
-      image: p.images?.[0]?.thumbnail ?? p.images?.[0]?.src ?? null,
-    };
-  });
+const UA = 'Mozilla/5.0 (compatible; CMDesk/1.0; +https://desk.clickmart.lk)';
+const clean = (s: unknown) => String(s).replace(/&amp;/g, '&').replace(/&#8217;/g, '’').replace(/&#8211;/g, '–');
+
+export async function searchProducts(q: string): Promise<{ items: WooProduct[]; debug: string }> {
+  const debug: string[] = [];
+  const base = BASE();
+  // 1) Public Store API
+  try {
+    const res = await fetch(`${base}/wp-json/wc/store/v1/products?per_page=8&search=${encodeURIComponent(q)}`, {
+      headers: { 'User-Agent': UA, Accept: 'application/json' }, cache: 'no-store',
+    });
+    if (res.ok) {
+      const list = (await res.json()) as any[];
+      return {
+        debug: 'store ok',
+        items: list.map((p) => {
+          const minor = Number(p.prices?.currency_minor_unit ?? 2);
+          return { id: p.id, name: clean(p.name), permalink: p.permalink, price: Number(p.prices?.price ?? 0) / Math.pow(10, minor), image: p.images?.[0]?.thumbnail ?? p.images?.[0]?.src ?? null };
+        }),
+      };
+    }
+    debug.push(`store ${res.status}`);
+  } catch (e: any) { debug.push(`store err ${String(e?.cause?.code || e?.message).slice(0, 40)}`); }
+  // 2) Authenticated REST API as a fallback
+  if (wooConfigured()) {
+    try {
+      const auth = Buffer.from(`${process.env.WC_KEY}:${process.env.WC_SECRET}`).toString('base64');
+      const res = await fetch(`${base}/wp-json/wc/v3/products?per_page=8&status=publish&search=${encodeURIComponent(q)}`, {
+        headers: { Authorization: `Basic ${auth}`, 'User-Agent': UA, Accept: 'application/json' }, cache: 'no-store',
+      });
+      if (res.ok) {
+        const list = (await res.json()) as any[];
+        return { debug: 'rest ok', items: list.map((p) => ({ id: p.id, name: clean(p.name), permalink: p.permalink, price: Number(p.price || p.regular_price || 0), image: p.images?.[0]?.src ?? null })) };
+      }
+      debug.push(`rest ${res.status}`);
+    } catch (e: any) { debug.push(`rest err ${String(e?.cause?.code || e?.message).slice(0, 40)}`); }
+  }
+  return { items: [], debug: debug.join('; ') || 'failed' };
 }
 
 export const wooConfigured = () => Boolean(process.env.WC_KEY && process.env.WC_SECRET);
