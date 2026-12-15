@@ -56,7 +56,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       </div>
       <div className="card" style={{ marginTop: 16 }}>
         <div className="eyebrow">Cash sales · tracked separately, not part of the split</div>
-        <div className="grid g3" style={{ marginTop: 8 }}>
+        <div className="grid g3 cashgrid" style={{ marginTop: 8 }}>
           <div><div className="m">Cash sales</div><div style={{ fontSize: 22, fontWeight: 700 }}>{t.cashCount}</div></div>
           <div><div className="m">Cash collected</div><div style={{ fontSize: 22, fontWeight: 700 }}>{fmt(t.cashCollected)}</div></div>
           {owner && <div><div className="m">Cash revenue (price − cost)</div><div style={{ fontSize: 22, fontWeight: 700 }}>{fmt(t.cashRevenue)}</div></div>}

@@ -136,15 +136,26 @@ input:focus,select:focus,textarea:focus{outline:2px solid color-mix(in srgb,var(
   table.t,.t tbody{display:block}
   .t thead{display:none}
   .t tr{display:block;background:#fff;border:1px solid var(--border);border-radius:12px;padding:6px 14px;margin-bottom:10px}
-  .t td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:7px 0;text-align:right}
-  .t td::before{content:attr(data-label);color:var(--muted-fg);font-size:12px;text-align:left;flex:none}
+  .card:has(table.t){padding:0!important}
+  .t td{display:grid;grid-template-columns:96px minmax(0,1fr);column-gap:12px;row-gap:5px;justify-items:start;align-items:center;border:0;padding:6px 0;text-align:left;overflow-wrap:anywhere}
+  .t td::before{content:attr(data-label);grid-column:1;grid-row:1;align-self:start;color:var(--muted-fg);font-size:12px;line-height:1.7}
+  .t td>*{grid-column:2;margin:0!important}
+  .t td.r{white-space:normal}
+  .t td:not([data-label]),.t td[data-label=""]{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0 6px;border-top:1px solid var(--border);margin-top:4px}
   .t td:not([data-label])::before,.t td[data-label=""]::before{display:none}
-  .t td[colspan]{display:block;text-align:center}
+  .t td:not([data-label])>*,.t td[data-label=""]>*{grid-column:auto}
+  .t td[colspan]{display:block;text-align:center;grid-template-columns:none}
   .t tbody tr:hover td{background:none}
   input,select,textarea{font-size:16px;height:44px}
   textarea{height:auto}
   .btn{height:44px}.btn.sm{height:36px}
   .row>*{min-width:100%}
+  .row{gap:0 14px}
+  .row .field>.btn{width:100%}
+  .cashgrid{grid-template-columns:1fr;gap:10px}
+  .cashgrid>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .cashgrid .m{font-size:13px}
+  .hero{margin-bottom:14px}
 }
 @media(max-width:900px){.stat{padding:14px}.stat .v{font-size:20px}.stat .s{font-size:11px}}
 @media(max-width:340px){.g4,.g3,.g2{grid-template-columns:1fr}}
