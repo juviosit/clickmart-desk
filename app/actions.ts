@@ -141,15 +141,15 @@ export async function addUser(fd: FormData) {
   await requireOwner();
   const email = String(fd.get('email') ?? '').trim().toLowerCase();
   const pw = String(fd.get('password') ?? '');
-  if (!email || pw.length < 10) redirect('/settings?u=weak');
+  if (!email || pw.length < 10) redirect('/team?u=weak');
   const { error } = await admin().auth.admin.createUser({ email, password: pw, email_confirm: true });
-  redirect(error ? '/settings?u=fail' : '/settings?u=added');
+  redirect(error ? '/team?u=fail' : '/team?u=added');
 }
 
 export async function resetUserPassword(fd: FormData) {
   await requireOwner();
   const pw = String(fd.get('password') ?? '');
-  if (pw.length < 10) redirect('/settings?u=weak');
+  if (pw.length < 10) redirect('/team?u=weak');
   const { error } = await admin().auth.admin.updateUserById(String(fd.get('id')), { password: pw });
-  redirect(error ? '/settings?u=fail' : '/settings?u=reset');
+  redirect(error ? '/team?u=fail' : '/team?u=reset');
 }

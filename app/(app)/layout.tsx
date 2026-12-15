@@ -15,7 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const owner = profile.role === 'owner';
   const items = [
     ['/', 'Overview'], ['/sales', 'Sales'], ['/expenses', 'Expenses'],
-    ...(owner ? [['/payouts', 'Payouts'], ['/settings', 'Settings']] : []),
+    ...(owner ? [['/payouts', 'Payouts'], ['/team', 'Team'], ['/settings', 'Settings']] : []),
     ['/account', 'Account'],
   ];
   return (
