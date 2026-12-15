@@ -14,6 +14,7 @@ export default async function Invoice({ params, searchParams }: { params: Promis
     <>
       {woo === 'ok' && <div className="note ok noprint">Created on clickmart.lk as order #{o.woo_order_id}.</div>}
       {woo === 'fail' && <div className="note bad noprint">Sale saved, but it could not be created on clickmart.lk. Check the WooCommerce key in Vercel settings.</div>}
+      {woo === 'dup' && <div className="note noprint">This sale was already saved a moment ago, so it was not added again.</div>}
       {woo === 'off' && o.source === 'cash' && <div className="note noprint">Sale saved here. Website sync is off for this sale.</div>}
       <div className="invoice">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>

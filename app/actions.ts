@@ -37,6 +37,11 @@ export async function saveSale(fd: FormData) {
   row.created_by = user.id;
   row.source = method === 'Cash' ? 'cash' : 'manual';
   if (!owner) { row.cost = 0; row.cost_known = false; }
+  // Duplicate guard: the same user saving the identical sale within 30s (double tap) reuses the first.
+  const since = new Date(Date.now() - 30_000).toISOString();
+  const { data: dup } = await db.from('orders').select('id').eq('created_by', user.id).eq('product_name', row.product_name as string)
+    .eq('selling_price', price).eq('payment_method', method).gte('created_at', since).limit(1);
+  if (dup?.[0]) redirect(`/invoice/${dup[0].id}?woo=dup`);
   const { data, error } = await db.from('orders').insert(row).select('*').single();
   if (error || !data) redirect('/sales/new?e=1');
   let woo = 'off';
