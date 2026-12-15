@@ -3,16 +3,19 @@ import { revalidatePath } from 'next/cache';
 import { syncWooOrder } from '@/lib/wooSync';
 import { wooConfigured } from '@/lib/woo';
 import { syncCatalog } from '@/lib/catalog';
+import crypto from 'crypto';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 // Daily catch-up: re-reads recent website orders so nothing is missed if a webhook was lost.
 export async function GET(req: Request) {
+  // Vercel sends "Authorization: Bearer <CRON_SECRET>" when the CRON_SECRET environment variable exists.
+  // Without it nothing can prove a request is the scheduler (a user-agent can be faked), so the job refuses to run.
   const secret = process.env.CRON_SECRET;
-  const auth = req.headers.get('authorization') || '';
-  const fromVercel = (req.headers.get('user-agent') || '').startsWith('vercel-cron');
-  if (secret ? auth !== `Bearer ${secret}` : !fromVercel) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  if (!secret) return NextResponse.json({ error: 'CRON_SECRET is not set' }, { status: 503 });
+  const given = Buffer.from(req.headers.get('authorization') || ''), want = Buffer.from(`Bearer ${secret}`);
+  if (given.length !== want.length || !crypto.timingSafeEqual(given, want)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   if (!wooConfigured()) return NextResponse.json({ error: 'WC_KEY / WC_SECRET not set' }, { status: 503 });
 
   const base = (process.env.WC_URL || 'https://clickmart.lk').replace(/\/$/, '');
