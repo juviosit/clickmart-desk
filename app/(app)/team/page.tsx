@@ -2,6 +2,8 @@ import { requireOwner } from '@/lib/auth';
 import { addUser, resetUserPassword } from '@/app/actions';
 import { admin } from '@/lib/supabase/admin';
 
+export const metadata = { title: 'Team' };
+
 export default async function Team({ searchParams }: { searchParams: Promise<{ u?: string }> }) {
   await requireOwner();
   const { u } = await searchParams;

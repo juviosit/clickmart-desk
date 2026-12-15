@@ -12,14 +12,14 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
   return (
     <div className="login">
       <div className="card">
-        <div className="logo"><img src="/ck-mark.png" alt="" />CM Desk</div>
+        <div className="logo"><img src="/ck-mark-96.png" alt="" width={32} height={32} />CM Desk</div>
         <h1 style={{ fontSize: 24, marginBottom: 6 }}>Create the owner account</h1>
         <p style={{ color: 'var(--muted-fg)', marginTop: 0 }}>Only <b>{OWNER_EMAIL}</b> can be set up here. This page closes once the account exists.</p>
         <form action={setupOwner}>
-          <div className="field"><label>Email</label><input name="email" type="email" required defaultValue={OWNER_EMAIL} /></div>
-          <div className="field"><label>Choose a password (10+ characters)</label><input name="password" type="password" minLength={10} required /></div>
-          <div className="field"><label>Repeat password</label><input name="password2" type="password" minLength={10} required /></div>
-          {e && <div className="note bad" style={{ marginBottom: 14 }}>{e === 'match' ? 'Passwords do not match.' : e === 'email' ? 'That email is not allowed for setup.' : 'Could not create the account.'}</div>}
+          <div className="field"><label htmlFor="f-email">Email</label><input id="f-email" name="email" type="email" required defaultValue={OWNER_EMAIL} /></div>
+          <div className="field"><label htmlFor="f-password">Choose a password (10+ characters)</label><input id="f-password" name="password" type="password" minLength={10} required /></div>
+          <div className="field"><label htmlFor="f-password2">Repeat password</label><input id="f-password2" name="password2" type="password" minLength={10} required /></div>
+          {e && <div role="alert" className="note bad" style={{ marginBottom: 14 }}>{e === 'match' ? 'Passwords do not match.' : e === 'email' ? 'That email is not allowed for setup.' : 'Could not create the account.'}</div>}
           <button className="btn" style={{ width: '100%', justifyContent: 'center' }}>Create owner account</button>
         </form>
       </div>

@@ -5,14 +5,17 @@ import { fmt, rangeFor, summarize } from '@/lib/calc';
 import Pills, { methodClass } from '@/components/Pills';
 import MiniChart from '@/components/MiniChart';
 
+export const metadata = { title: 'Overview' };
+
 export default async function Overview({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const { profile, user } = await requireSession();
   const owner = profile.role === 'owner';
-  const months = await getMonths();
   const { p: pp } = await searchParams;
-  const p = pp ?? months[0] ?? 'all';
+  // Start the month list immediately; when a month is chosen the data queries run alongside it instead of after it.
+  const monthsP = getMonths();
+  const p = pp ?? (await monthsP)[0] ?? 'all';
   const range = rangeFor(p);
-  const [settings, orders, expenses] = await Promise.all([getSettings(), getOrders(range), getExpenses(range, owner ? undefined : user.id)]);
+  const [months, settings, orders, expenses] = await Promise.all([monthsP, getSettings(), getOrders(range), getExpenses(range, owner ? undefined : user.id)]);
   const t = summarize(orders, expenses, settings);
   const buckets = new Map<string, number>();
   if (p !== 'all') { const [y, m] = p.split('-').map(Number); for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) buckets.set(String(d).padStart(2, '0'), 0); }
@@ -28,10 +31,10 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           <h1>{owner ? 'How the business is doing' : 'Sales this period'}</h1>
           <p>{t.orderCount} online orders · LKR {fmt(t.invoiced)} invoiced · {t.cashCount} cash sales on top</p>
         </div>
-        <Link href="/sales/new" className="btn">+ New sale</Link>
+        <Link href="/sales/new" className="btn dup">+ New sale</Link>
       </div>
       {owner && orders.some((o) => !o.cost_known) && (
-        <Link href="/sales" className="note bad" style={{ display: 'block', marginBottom: 12 }}>
+        <Link href="/sales" role="alert" className="note bad" style={{ display: 'block', marginBottom: 12 }}>
           {orders.filter((o) => !o.cost_known).length} order(s) have no cost yet, so their revenue is overstated until you add it.
         </Link>
       )}

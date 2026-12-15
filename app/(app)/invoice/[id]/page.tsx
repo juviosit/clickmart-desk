@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 import { fmt } from '@/lib/calc';
 import PrintButton from '@/components/PrintButton';
 
+export const metadata = { title: 'Invoice' };
+
 export default async function Invoice({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ woo?: string; why?: string }> }) {
   await requireSession();
   const { id } = await params; const { woo, why } = await searchParams;

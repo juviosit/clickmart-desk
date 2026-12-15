@@ -1,6 +1,8 @@
 import { requireSession } from '@/lib/auth';
 import PasswordForm from '@/components/PasswordForm';
 
+export const metadata = { title: 'Account' };
+
 export default async function Account() {
   const { profile } = await requireSession();
   return (

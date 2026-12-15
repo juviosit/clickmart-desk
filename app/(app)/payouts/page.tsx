@@ -5,21 +5,24 @@ import { getExpenses, getOrders, getSettings } from '@/lib/data';
 import { fmt, summarize } from '@/lib/calc';
 import { generatePayout, markPaid, markBalancePaid } from '@/app/actions';
 
+export const metadata = { title: 'Payouts' };
+
 export default async function Payouts({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; new?: string }> }) {
   await requireOwner();
   const q = await searchParams;
-  const { data: list } = await admin().from('payouts').select('*').order('created_at', { ascending: false });
-  const { data: balances } = await admin().from('balances').select('*').order('created_at');
-  const settings = await getSettings();
   const now = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Colombo' });
   const from = q.from || now.slice(0, 7) + '-01'; const to = q.to || now;
-  const [orders, expenses] = await Promise.all([getOrders({ from, to }), getExpenses({ from, to })]);
+  const [{ data: list }, { data: balances }, settings, orders, expenses] = await Promise.all([
+    admin().from('payouts').select('*').order('created_at', { ascending: false }),
+    admin().from('balances').select('*').order('created_at'),
+    getSettings(), getOrders({ from, to }), getExpenses({ from, to }),
+  ]);
   const t = summarize(orders, expenses, settings);
   return (
     <>
-      {orders.some((o) => !o.cost_known) && <div className="note bad" style={{ marginBottom: 12 }}>{orders.filter((o) => !o.cost_known).length} order(s) in this period have no cost yet. Add their cost on the Sales page before generating a payout.</div>}
+      {orders.some((o) => !o.cost_known) && <div role="alert" className="note bad" style={{ marginBottom: 12 }}>{orders.filter((o) => !o.cost_known).length} order(s) in this period have no cost yet. Add their cost on the Sales page before generating a payout.</div>}
       <div className="hero"><div><div className="eyebrow">Payouts</div><h1>{settings.partnerName}&apos;s statement</h1><p>Pick a period, check the numbers, then generate the PDF.</p></div></div>
-      {q.new && <div className="note ok" style={{ marginBottom: 14 }}>Statement created. <a href={`/api/payout-pdf?id=${q.new}`} target="_blank"><b>Open PDF</b></a></div>}
+      {q.new && <div role="status" className="note ok" style={{ marginBottom: 14 }}>Statement created. <a href={`/api/payout-pdf?id=${q.new}`} target="_blank"><b>Open PDF</b></a></div>}
       {(balances ?? []).map((b: any) => (
         <div className="card" key={b.id} style={{ marginBottom: 16 }}>
           <div className="eyebrow">{b.label}</div>
@@ -31,14 +34,14 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
           {b.note && <div className="note" style={{ marginTop: 10 }}>{b.note}</div>}
         </div>
       ))}
-      <div className="grid g2" style={{ alignItems: 'start' }}>
+      <div className="grid paygrid" style={{ alignItems: 'start' }}>
         <div className="card">
           <form method="get" className="row" style={{ alignItems: 'flex-end' }}>
-            <div className="field"><label>From</label><input type="date" name="from" defaultValue={from} /></div>
-            <div className="field"><label>To</label><input type="date" name="to" defaultValue={to} /></div>
+            <div className="field"><label htmlFor="f-from">From</label><input id="f-from" type="date" name="from" defaultValue={from} /></div>
+            <div className="field"><label htmlFor="f-to">To</label><input id="f-to" type="date" name="to" defaultValue={to} /></div>
             <div className="field"><button className="btn ghost">Preview</button></div>
           </form>
-          <table className="t"><tbody>
+          <table className="kv"><tbody>
             <tr><td className="m">Online orders (cash sales are separate)</td><td className="r">{t.orderCount}</td></tr>
             <tr><td className="m">Revenue (price − cost)</td><td className="r">{fmt(t.revenue)}</td></tr>
             <tr><td className="m">Expenses</td><td className="r">− {fmt(t.expensesTotal)}</td></tr>

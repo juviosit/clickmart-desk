@@ -29,8 +29,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ];
   return (
     <div className="shell">
+      <a href="#main" className="skip">Skip to content</a>
       <aside className="side">
-        <div className="brand"><img src="/ck-mark.png" alt="" /><b>CM Desk</b></div>
+        <div className="brand"><img src="/ck-mark-96.png" alt="" width={32} height={32} /><b>CM Desk</b></div>
         <SideNav items={[...main, ...rest]} />
         <div className="who">
           <div><b>{profile.email}</b>{owner ? 'Owner' : 'Partner'}</div>
@@ -39,7 +40,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </aside>
       <div className="content">
         <header className="topbar">
-          <div className="mlogo"><img src="/ck-mark.png" alt="" />CM Desk</div>
+          <div className="mlogo"><img src="/ck-mark-96.png" alt="" width={32} height={32} />CM Desk</div>
           <div className="crumb">ClickMart Finance Desk</div>
           <div className="sp" />
           <Link href="/sales/new" className="btn desk-only"><Icon name="plus" />New sale</Link>

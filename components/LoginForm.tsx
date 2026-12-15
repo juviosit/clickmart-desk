@@ -19,9 +19,9 @@ export default function LoginForm({ initialError }: { initialError?: string }) {
   }
   return (
     <form onSubmit={submit}>
-      <div className="field"><label>Email</label><input type="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@clickmart.lk" /></div>
-      <div className="field"><label>Password</label><input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
-      {msg && <div className="note bad" style={{ marginBottom: 14 }}>{msg}</div>}
+      <div className="field"><label htmlFor="f-email">Email</label><input id="f-email" type="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@clickmart.lk" /></div>
+      <div className="field"><label htmlFor="f-password">Password</label><input id="f-password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+      {msg && <div role="alert" className="note bad" style={{ marginBottom: 14 }}>{msg}</div>}
       <button className="btn" disabled={busy} style={{ width: '100%', justifyContent: 'center' }}>{busy ? 'Signing in…' : 'Sign in'}</button>
     </form>
   );

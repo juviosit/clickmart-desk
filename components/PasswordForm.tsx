@@ -16,9 +16,9 @@ export default function PasswordForm() {
   }
   return (
     <form onSubmit={submit}>
-      <div className="field"><label>New password (10+ characters)</label><input type="password" minLength={10} required value={p1} onChange={(e) => setP1(e.target.value)} /></div>
-      <div className="field"><label>Repeat new password</label><input type="password" minLength={10} required value={p2} onChange={(e) => setP2(e.target.value)} /></div>
-      {msg && <div className={`note ${msg.ok ? 'ok' : 'bad'}`} style={{ marginBottom: 14 }}>{msg.t}</div>}
+      <div className="field"><label htmlFor="f-new-password-characters">New password (10+ characters)</label><input id="f-new-password-characters" type="password" minLength={10} required value={p1} onChange={(e) => setP1(e.target.value)} /></div>
+      <div className="field"><label htmlFor="f-repeat-new-password">Repeat new password</label><input id="f-repeat-new-password" type="password" minLength={10} required value={p2} onChange={(e) => setP2(e.target.value)} /></div>
+      {msg && <div role={msg.ok ? 'status' : 'alert'} className={`note ${msg.ok ? 'ok' : 'bad'}`} style={{ marginBottom: 14 }}>{msg.t}</div>}
       <button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Update password'}</button>
     </form>
   );
