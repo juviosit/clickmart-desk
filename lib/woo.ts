@@ -45,7 +45,7 @@ export async function searchProducts(q: string): Promise<{ items: WooProduct[]; 
 export const wooConfigured = () => Boolean(process.env.WC_KEY && process.env.WC_SECRET);
 
 export async function createWooOrder(o: {
-  productId: number | null; name: string; price: number; delivery: number; fee?: number; method: string;
+  productId: number | null; variationId?: number | null; name: string; price: number; delivery: number; fee?: number; method: string;
   customer: string | null; phone: string | null; email?: string | null; invoice: string; note: string | null;
 }): Promise<{ ok: true; id: number; number: string; account: 'created' | 'existing' | 'none' } | { ok: false; error: string }> {
   if (!wooConfigured()) return { ok: false, error: 'not configured' };
@@ -82,7 +82,7 @@ export async function createWooOrder(o: {
     billing: { first_name: o.customer || 'Walk-in customer', phone: o.phone || '', ...(email ? { email } : {}) },
     customer_note: o.note || '',
     line_items: [o.productId
-      ? { product_id: o.productId, quantity: 1, subtotal: o.price.toFixed(2), total: o.price.toFixed(2) }
+      ? { product_id: o.productId, ...(o.variationId ? { variation_id: o.variationId } : {}), quantity: 1, subtotal: o.price.toFixed(2), total: o.price.toFixed(2) }
       : { name: o.name, quantity: 1, subtotal: o.price.toFixed(2), total: o.price.toFixed(2) }],
     fee_lines: (o.fee ?? 0) > 0 ? [{ name: `${o.method} fee`, total: (o.fee as number).toFixed(2), tax_status: 'none' }] : [],
     shipping_lines: o.delivery > 0 ? [{ method_id: 'flat_rate', method_title: 'Delivery & packing', total: o.delivery.toFixed(2) }] : [],

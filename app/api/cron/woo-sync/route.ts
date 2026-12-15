@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { syncWooOrder } from '@/lib/wooSync';
 import { wooConfigured } from '@/lib/woo';
+import { syncCatalog } from '@/lib/catalog';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -25,6 +26,7 @@ export async function GET(req: Request) {
     for (const o of list) { const r = await syncWooOrder(o); r.ok ? synced++ : failed++; }
     if (list.length < 100) break;
   }
+  const catalog = await syncCatalog();
   revalidatePath('/', 'layout');
-  return NextResponse.json({ ok: true, synced, failed });
+  return NextResponse.json({ ok: true, synced, failed, products: catalog.ok ? catalog.count : catalog.error });
 }

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import OrderCosts from './OrderCosts';
 
-type P = { id: number; name: string; permalink: string; price: number; image: string | null };
+type P = { id: number; name: string; permalink: string; price: number; image: string | null; cost?: number | null };
 type Init = {
   id?: string; order_date: string; order_ref?: string | null; product_name: string; product_url?: string | null;
   woo_product_id?: number | null; payment_method: string; selling_price: number; cost: number; delivery_charge: number;
@@ -22,6 +22,7 @@ export default function SaleForm({
   const [price, setPrice] = useState(String(init.selling_price || ''));
   const [method, setMethod] = useState(init.payment_method);
   const [delivery, setDelivery] = useState(String(init.delivery_charge));
+  const [autoCost, setAutoCost] = useState<number | null>(null); // product's cost from the cost table
   const [results, setResults] = useState<P[]>([]);
   const [open, setOpen] = useState(false);
   const timer = useRef<any>(null);
@@ -49,13 +50,13 @@ export default function SaleForm({
         <div className="field picker">
           <label htmlFor="f-product_name">Product (search clickmart.lk)</label>
           <input id="f-product_name" name="product_name" required value={name} autoComplete="off"
-            onChange={(e) => { setName(e.target.value); setWooId(''); setUrl(''); setOpen(true); }} onFocus={() => setOpen(true)} placeholder="Start typing a product name…" />
+            onChange={(e) => { setName(e.target.value); setWooId(''); setUrl(''); setAutoCost(null); setOpen(true); }} onFocus={() => setOpen(true)} placeholder="Start typing a product name…" />
           {open && results.length > 0 && (
             <div className="list">
               {results.map((r) => (
-                <div key={r.id} className="item" onMouseDown={() => { setName(r.name); setUrl(r.permalink); setWooId(r.id); setPrice(String(r.price)); setOpen(false); }}>
+                <div key={r.id} className="item" onMouseDown={() => { setName(r.name); setUrl(r.permalink); setWooId(r.id); setPrice(String(r.price)); setAutoCost(r.cost ?? null); setOpen(false); }}>
                   {r.image ? <img src={r.image} alt="" /> : <img alt="" />}
-                  <div><div style={{ fontWeight: 600 }}>{r.name}</div><div style={{ color: 'var(--muted-fg)', fontSize: 12 }}>LKR {money(r.price)}</div></div>
+                  <div><div style={{ fontWeight: 600 }}>{r.name}</div><div style={{ color: 'var(--muted-fg)', fontSize: 12 }}>LKR {money(r.price)}{r.cost != null ? ` · cost ${money(r.cost)}` : ''}</div></div>
                 </div>
               ))}
             </div>
@@ -73,7 +74,9 @@ export default function SaleForm({
           <div className="field"><label htmlFor="f-selling_price">Selling price (LKR)</label><input id="f-selling_price" name="selling_price" type="number" step="0.01" required value={price} onChange={(e) => setPrice(e.target.value)} /></div>
         </div>
         <div className="row">
-          {isOwner && <div className="field"><label htmlFor="f-cost">Cost from supplier (LKR)</label><input id="f-cost" name="cost" type="number" step="0.01" defaultValue={init.cost || ''} placeholder="0" /></div>}
+          <div className="field"><label htmlFor="f-cost">Cost from supplier (LKR)</label>
+            <input id="f-cost" name="cost" type="number" step="0.01" defaultValue={init.cost || ''} placeholder={autoCost !== null ? `Auto: ${money(autoCost)}` : '0'} aria-describedby="cost-hint" />
+            <div id="cost-hint" className="m" style={{ fontSize: 12, marginTop: 4 }}>{autoCost !== null ? 'Leave blank to use the product cost on the sale date.' : 'Blank = taken from the Products cost table if one is set.'}</div></div>
           <div className="field"><label htmlFor="f-delivery_charge">Delivery &amp; packing (LKR)</label><input id="f-delivery_charge" name="delivery_charge" type="number" step="0.01" value={delivery} onChange={(e) => setDelivery(e.target.value)} /></div>
         </div>
         <div className="row full">

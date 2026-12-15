@@ -1,4 +1,5 @@
 import { admin } from '@/lib/supabase/admin';
+import { resolveCost, type Line } from '@/lib/costs';
 
 const n = (v: unknown) => Number(v ?? 0) || 0;
 const r2 = (x: number) => Math.round((x + Number.EPSILON) * 100) / 100;
@@ -20,7 +21,7 @@ export async function syncWooOrder(o: any, topic = ''): Promise<{ ok: boolean; e
   if (!o?.id) return { ok: true };
   const status = topic === 'order.deleted' ? 'trash' : String(o.status || '');
   const db = admin();
-  const { data: existing } = await db.from('orders').select('id').eq('woo_order_id', o.id).maybeSingle();
+  const { data: existing } = await db.from('orders').select('id,cost_known').eq('woo_order_id', o.id).maybeSingle();
   const fromDesk = (o.meta_data || []).some((m: any) => m.key === '_created_via_desk');
 
   // Orders we created ourselves already have a row: only follow their status.
@@ -35,11 +36,12 @@ export async function syncWooOrder(o: any, topic = ''): Promise<{ ok: boolean; e
   const refunded = r2(Math.abs((o.refunds || []).reduce((s: number, r: any) => s + n(r.total), 0)));
   const partial = refunded > 0 && status !== 'refunded';
   const price = r2(Math.max(0, itemsTotal - (partial ? refunded : 0)));
+  const lines: Line[] = items.map((l) => ({ key: Number(l.variation_id) || Number(l.product_id), qty: n(l.quantity) || 1 })).filter((l) => l.key);
   const row: Record<string, unknown> = {
     order_ref: String(o.number || o.id),
     order_date: String(o.date_created || new Date().toISOString()).slice(0, 10),
     product_name: items.map((l) => (n(l.quantity) > 1 ? `${l.name} ×${l.quantity}` : l.name)).join(', ').slice(0, 300) || 'Website order',
-    woo_product_id: items[0]?.product_id || null,
+    woo_product_id: lines[0]?.key || items[0]?.product_id || null,
     payment_method: wooMethod(o),
     selling_price: price,
     fee_rate: itemsTotal > 0 ? r2((feeTotal / itemsTotal) * 100) : 0,
@@ -52,10 +54,19 @@ export async function syncWooOrder(o: any, topic = ''): Promise<{ ok: boolean; e
     woo_status: status,
   };
 
+  // Cost comes from the product cost table, as of the order date. A cost that was typed in by hand is never replaced.
+  let cost = { cost: 0, known: false };
+  if (!existing || !existing.cost_known) { try { cost = await resolveCost(lines, String(row.order_date)); } catch { /* cost tables not set up yet */ } }
+  const withCost = { ...row, woo_lines: lines, ...(cost.known ? { cost: cost.cost, cost_known: true } : {}) };
+
   if (existing) {
-    await db.from('orders').update(row).eq('id', existing.id); // keeps cost, ref and cost_known
+    let { error } = await db.from('orders').update(withCost).eq('id', existing.id); // keeps cost, ref and cost_known unless the cost table fills them in
+    if (error) ({ error } = await db.from('orders').update(row).eq('id', existing.id)); // older database without woo_lines
+    if (error) return { ok: false, error: error.message };
   } else {
-    const { error } = await db.from('orders').insert({ ...row, woo_order_id: o.id, source: 'woo', cost: 0, cost_known: false });
+    const fresh = { woo_order_id: o.id, source: 'woo', cost: 0, cost_known: false };
+    let { error } = await db.from('orders').insert({ ...fresh, ...withCost });
+    if (error && !String(error.message).includes('duplicate')) ({ error } = await db.from('orders').insert({ ...fresh, ...row }));
     if (error && !String(error.message).includes('duplicate')) return { ok: false, error: error.message };
   }
   return { ok: true };

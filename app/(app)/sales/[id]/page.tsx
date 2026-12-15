@@ -21,7 +21,7 @@ export default async function EditSale({ params }: { params: Promise<{ id: strin
         <form action={deleteSale}><input type="hidden" name="id" value={o.id} /><ConfirmSubmit message="Delete this sale? This cannot be undone. Its expenses stay in the Expenses list.">Delete sale</ConfirmSubmit></form></div>
       <SaleForm action={saveSale} settings={settings} isOwner={owner} mode="edit"
         init={{ id: o.id, order_date: o.order_date, order_ref: o.order_ref, product_name: o.product_name, product_url: o.product_url, woo_product_id: o.woo_product_id,
-          payment_method: o.payment_method, selling_price: Number(o.selling_price), cost: owner ? Number(o.cost) : 0, delivery_charge: Number(o.delivery_charge),
+          payment_method: o.payment_method, selling_price: Number(o.selling_price), cost: o.cost_known ? Number(o.cost) : 0, delivery_charge: Number(o.delivery_charge),
           customer_name: o.customer_name, customer_phone: o.customer_phone, customer_email: o.customer_email, notes: o.notes }} />
     </>
   );

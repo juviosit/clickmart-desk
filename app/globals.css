@@ -270,3 +270,9 @@ details.addref[open]{flex-basis:100%}
   .t tr.need{background:#fffdf5;border-color:#fde68a}
   .mbar .badge{left:calc(50% + 2px)}
 }
+
+/* products page */
+.savebar2{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;position:sticky;bottom:calc(var(--safe-b));background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-top:12px;box-shadow:0 8px 24px rgba(0,0,0,.08);z-index:15}
+.savebar2 .field{min-width:200px}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 0 4px;flex-wrap:wrap}
+@media(max-width:900px){.savebar2{bottom:calc(68px + var(--safe-b))}.savebar2 .btn{flex:1}}

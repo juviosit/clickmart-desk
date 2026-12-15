@@ -4,7 +4,9 @@ import { redirect } from 'next/navigation';
 import { admin } from '@/lib/supabase/admin';
 import { requireOwner, requireSession, OWNER_EMAIL } from '@/lib/auth';
 import { getSettings } from '@/lib/data';
-import { invoiceFor, num, r2, type Settings } from '@/lib/calc';
+import { invoiceFor, num, r2, today, type Settings } from '@/lib/calc';
+import { backfillUnknown, resolveCost } from '@/lib/costs';
+import { syncCatalog } from '@/lib/catalog';
 import { audit } from '@/lib/audit';
 import { createWooOrder, wooConfigured } from '@/lib/woo';
 
@@ -40,22 +42,34 @@ export async function saveSale(fd: FormData) {
   };
   const ref = s(fd, 'order_ref');
   if (ref) row.order_ref = ref;
-  if (owner) { row.cost = num(fd.get('cost')); row.cost_known = num(fd.get('cost')) > 0 || id !== null; }
+  // Cost: what was typed, otherwise the product's cost on the order date from the cost table.
+  const key = row.woo_product_id as number | null;
+  const lines = key ? [{ key, qty: 1 }] : [];
+  const typed = num(fd.get('cost'));
+  if (typed > 0) { row.cost = typed; row.cost_known = true; }
+  else {
+    let c = { cost: 0, known: false };
+    try { c = await resolveCost(lines, String(row.order_date)); } catch { /* cost tables not set up yet */ }
+    row.cost = c.cost; row.cost_known = c.known || id !== null;
+  }
+  if (lines.length) row.woo_lines = lines;
   const db = admin();
   if (id) {
-    await db.from('orders').update(row).eq('id', id);
+    let { error } = await db.from('orders').update(row).eq('id', id);
+    if (error && 'woo_lines' in row) { delete row.woo_lines; await db.from('orders').update(row).eq('id', id); } // older database
     revalidatePath('/', 'layout');
     redirect('/sales');
   }
   row.created_by = user.id;
   row.source = method === 'Cash' ? 'cash' : 'manual';
-  if (!owner) { row.cost = 0; row.cost_known = false; }
   // Duplicate guard: the same user saving the identical sale within 30s (double tap) reuses the first.
   const since = new Date(Date.now() - 30_000).toISOString();
   const { data: dup } = await db.from('orders').select('id').eq('created_by', user.id).eq('product_name', row.product_name as string)
     .eq('selling_price', price).eq('payment_method', method).gte('created_at', since).limit(1);
   if (dup?.[0]) redirect(`/invoice/${dup[0].id}?woo=dup`);
-  const { data, error } = await db.from('orders').insert(row).select('*').single();
+  let ins = await db.from('orders').insert(row).select('*').single();
+  if (ins.error && 'woo_lines' in row) { delete row.woo_lines; ins = await db.from('orders').insert(row).select('*').single(); } // older database
+  const { data, error } = ins;
   if (error || !data) redirect('/sales/new?e=1');
   // Costs for this order (delivery, packaging...) become expenses linked to the sale.
   const descs = fd.getAll('exp_desc').map(String), amts = fd.getAll('exp_amt').map(Number), bys = fd.getAll('exp_by').map(String);
@@ -74,8 +88,10 @@ export async function saveSale(fd: FormData) {
   const wantsSync = Boolean(fd.get('sync_site'));
   if (wantsSync && !wooConfigured()) woo = 'nokey';
   if (wantsSync && wooConfigured()) {
+    let parent: number | null = null;
+    if (data.woo_product_id) { try { const { data: pr } = await db.from('products').select('parent_id').eq('woo_id', data.woo_product_id).maybeSingle(); parent = pr?.parent_id ? Number(pr.parent_id) : null; } catch { /* no catalogue yet */ } }
     const res = await createWooOrder({
-      productId: data.woo_product_id, name: data.product_name, price, delivery, fee: r2(price * rate / 100), method,
+      productId: parent ?? data.woo_product_id, variationId: parent ? data.woo_product_id : null, name: data.product_name, price, delivery, fee: r2(price * rate / 100), method,
       customer: data.customer_name, phone: data.customer_phone, email: data.customer_email, invoice: data.order_ref, note: data.notes,
     });
     if (res.ok) { await db.from('orders').update({ woo_order_id: res.id, order_ref: res.number }).eq('id', data.id); woo = 'ok'; } else { woo = 'fail'; wooWhy = res.error; }
@@ -232,4 +248,39 @@ export async function addReference(fd: FormData) {
   }
   revalidatePath('/', 'layout');
   redirect(back.startsWith('/expenses') ? back : '/expenses');
+}
+
+// Saves changed costs from the Products table. Each change starts on the chosen date and applies to orders from then on;
+// orders already saved keep the cost they have. Orders from that date that had no cost yet are filled in.
+export async function saveProductCosts(fd: FormData) {
+  const { profile, user } = await requireSession();
+  const back = String(fd.get('back') || '/products');
+  const base = back.startsWith('/products') ? back.split(/[?&]saved=/)[0] : '/products';
+  const sep = base.includes('?') ? '&' : '?';
+  const from = /^\d{4}-\d{2}-\d{2}$/.test(String(fd.get('from'))) ? String(fd.get('from')) : today();
+  const rows: Record<string, unknown>[] = [];
+  for (const [k, v] of fd.entries()) {
+    if (!k.startsWith('c_')) continue;
+    const id = Number(k.slice(2)); const val = String(v).trim();
+    if (!id || val === '' || !(Number(val) >= 0)) continue;
+    if (Number(val) === Number(fd.get('o_' + id))) continue; // unchanged
+    rows.push({ woo_id: id, cost: Math.round(Number(val) * 100) / 100, effective_from: from, set_by: user.id, set_by_email: profile.email });
+  }
+  let filled = 0;
+  if (rows.length) {
+    const { error } = await admin().from('product_costs').upsert(rows, { onConflict: 'woo_id,effective_from' });
+    if (error) redirect(`${base}${sep}err=${encodeURIComponent(error.message.slice(0, 120))}`);
+    filled = await backfillUnknown(from);
+    await audit({ id: user.id, email: profile.email }, 'cost.change', `${rows.length} product(s) from ${from}: ` + rows.slice(0, 8).map((r) => `${r.woo_id}=${r.cost}`).join(', '));
+  }
+  revalidatePath('/', 'layout');
+  redirect(`${base}${sep}saved=${rows.length}&filled=${filled}`);
+}
+
+export async function syncProducts() {
+  const { profile, user } = await requireSession();
+  const r = await syncCatalog();
+  await audit({ id: user.id, email: profile.email }, 'products.sync', r.ok ? `${r.count} items` : r.error);
+  revalidatePath('/', 'layout');
+  redirect(r.ok ? `/products?synced=${r.count}` : `/products?err=${encodeURIComponent(r.error.slice(0, 120))}`);
 }

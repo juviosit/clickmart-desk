@@ -20,7 +20,7 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
       <div className="card" style={{ padding: 6, marginTop: 16, overflowX: 'auto' }}>
         <table className="t"><thead><tr>
           <th>Date</th><th>Ref</th><th>Product</th><th>Method</th><th className="r">Price</th>
-          {owner && <><th className="r">Cost</th><th className="r">Revenue</th></>}<th className="r">Invoice</th><th>Website status</th><th></th></tr></thead>
+          <><th className="r">Cost</th><th className="r">Revenue</th></><th className="r">Invoice</th><th>Website status</th><th></th></tr></thead>
           <tbody>{orders.map((o) => (
             <tr key={o.id} style={isCounted(o) ? undefined : { opacity: 0.7 }}>
               <td className="m">{o.order_date}</td><td>{o.order_ref}</td>
@@ -28,8 +28,8 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
                 {!isCounted(o) && <span className="chip warn" style={{ marginLeft: 8 }}>not counted</span>}</td>
               <td><span className={`chip ${methodClass(o.payment_method)}`}>{o.payment_method}</span>{o.payment_method === 'Cash' && <span className="m" style={{ marginLeft: 6, fontSize: 12 }}>separate</span>}</td>
               <td className="r">{fmt(o.selling_price)}</td>
-              {owner && <><td className="r">{o.cost_known ? fmt(o.cost) : <span className="chip warn">cost needed</span>}</td>
-                <td className="r">{fmt(o.selling_price - o.cost)}</td></>}
+              <><td className="r">{o.cost_known ? fmt(o.cost) : <span className="chip warn">cost needed</span>}</td>
+                <td className="r">{fmt(o.selling_price - o.cost)}</td></>
               <td className="r">{fmt(o.invoice_amount)}</td>
               <td>{o.woo_order_id ? <span className={`chip ${statusTone(o.woo_status)}`}>{statusLabel(o.woo_status) || 'Synced'}</span> : <span className="m">Not on website</span>}</td>
               <td className="r"><Link href={`/invoice/${o.id}`} className="btn ghost sm">Invoice</Link><> <Link href={`/sales/${o.id}`} className="btn ghost sm">Edit</Link></></td>
