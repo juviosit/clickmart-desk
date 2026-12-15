@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { admin } from '@/lib/supabase/admin';
-import { requireOwner, requireSession } from '@/lib/auth';
+import { requireOwner, requireSession, OWNER_EMAIL } from '@/lib/auth';
 import { getSettings } from '@/lib/data';
 import { invoiceFor, num, r2, type Settings } from '@/lib/calc';
 import { createWooOrder, wooConfigured } from '@/lib/woo';
@@ -113,4 +113,35 @@ export async function markPaid(fd: FormData) {
   await admin().from('payouts').update({ paid_at: new Date().toISOString() }).eq('id', String(fd.get('id')));
   revalidatePath('/payouts');
   redirect('/payouts');
+}
+
+
+export async function setupOwner(fd: FormData) {
+  const db = admin();
+  const { count } = await db.from('profiles').select('id', { count: 'exact', head: true });
+  if ((count ?? 0) > 0) redirect('/login');
+  const email = String(fd.get('email') ?? '').trim().toLowerCase();
+  const pw = String(fd.get('password') ?? '');
+  if (email !== OWNER_EMAIL.toLowerCase()) redirect('/setup?e=email');
+  if (pw !== String(fd.get('password2') ?? '')) redirect('/setup?e=match');
+  const { error } = await db.auth.admin.createUser({ email, password: pw, email_confirm: true });
+  if (error) redirect('/setup?e=fail');
+  redirect('/login');
+}
+
+export async function addUser(fd: FormData) {
+  await requireOwner();
+  const email = String(fd.get('email') ?? '').trim().toLowerCase();
+  const pw = String(fd.get('password') ?? '');
+  if (!email || pw.length < 10) redirect('/settings?u=weak');
+  const { error } = await admin().auth.admin.createUser({ email, password: pw, email_confirm: true });
+  redirect(error ? '/settings?u=fail' : '/settings?u=added');
+}
+
+export async function resetUserPassword(fd: FormData) {
+  await requireOwner();
+  const pw = String(fd.get('password') ?? '');
+  if (pw.length < 10) redirect('/settings?u=weak');
+  const { error } = await admin().auth.admin.updateUserById(String(fd.get('id')), { password: pw });
+  redirect(error ? '/settings?u=fail' : '/settings?u=reset');
 }

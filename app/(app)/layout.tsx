@@ -16,6 +16,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const items = [
     ['/', 'Overview'], ['/sales', 'Sales'], ['/expenses', 'Expenses'],
     ...(owner ? [['/payouts', 'Payouts'], ['/settings', 'Settings']] : []),
+    ['/account', 'Account'],
   ];
   return (
     <div className="shell">

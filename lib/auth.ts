@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation';
 import { supabaseServer } from './supabase/server';
 import { admin } from './supabase/admin';
 
+export const OWNER_EMAIL = process.env.OWNER_EMAIL || 'devinda@juvios.com';
+
 export type Profile = { id: string; email: string; full_name: string | null; role: 'owner' | 'partner' };
 
 export async function getSession() {

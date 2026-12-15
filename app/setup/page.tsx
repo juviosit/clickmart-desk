@@ -1,0 +1,28 @@
+import { redirect } from 'next/navigation';
+import { admin } from '@/lib/supabase/admin';
+import { OWNER_EMAIL } from '@/lib/auth';
+import { setupOwner } from '@/app/actions';
+
+export const dynamic = 'force-dynamic';
+
+export default async function Setup({ searchParams }: { searchParams: Promise<{ e?: string }> }) {
+  const { count } = await admin().from('profiles').select('id', { count: 'exact', head: true });
+  if ((count ?? 0) > 0) redirect('/login');
+  const { e } = await searchParams;
+  return (
+    <div className="login">
+      <div className="card">
+        <div className="eyebrow">First-time setup</div>
+        <h1 style={{ fontSize: 28, marginBottom: 6 }}>Create the owner account</h1>
+        <p style={{ color: 'var(--muted)', marginTop: 0 }}>Only <b>{OWNER_EMAIL}</b> can be set up here. This page closes once the account exists.</p>
+        <form action={setupOwner}>
+          <div className="field"><label>Email</label><input name="email" type="email" required defaultValue={OWNER_EMAIL} /></div>
+          <div className="field"><label>Choose a password (10+ characters)</label><input name="password" type="password" minLength={10} required /></div>
+          <div className="field"><label>Repeat password</label><input name="password2" type="password" minLength={10} required /></div>
+          {e && <div className="note bad" style={{ marginBottom: 14 }}>{e === 'match' ? 'Passwords do not match.' : e === 'email' ? 'That email is not allowed for setup.' : 'Could not create the account.'}</div>}
+          <button className="btn" style={{ width: '100%', justifyContent: 'center' }}>Create owner account</button>
+        </form>
+      </div>
+    </div>
+  );
+}
