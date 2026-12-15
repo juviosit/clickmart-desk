@@ -16,7 +16,7 @@ export default async function Team({ searchParams }: { searchParams: Promise<{ u
         {(users ?? []).map((x) => (
           <form key={x.id} action={resetUserPassword} style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 10, flexWrap: 'wrap' }}>
             <input type="hidden" name="id" value={x.id} />
-            <span style={{ minWidth: 240 }}><b>{x.email}</b> <span style={{ color: 'var(--muted)' }}>({x.role})</span></span>
+            <span style={{ minWidth: 240 }}><b>{x.email}</b> <span style={{ color: 'var(--muted-fg)' }}>({x.role})</span></span>
             <input name="password" type="password" minLength={10} placeholder="New password" style={{ maxWidth: 220 }} />
             <button className="btn ghost">Reset password</button>
           </form>

@@ -54,7 +54,7 @@ export default function SaleForm({
               {results.map((r) => (
                 <div key={r.id} className="item" onMouseDown={() => { setName(r.name); setUrl(r.permalink); setWooId(r.id); setPrice(String(r.price)); setOpen(false); }}>
                   {r.image ? <img src={r.image} alt="" /> : <img alt="" />}
-                  <div><div style={{ fontWeight: 600 }}>{r.name}</div><div style={{ color: 'var(--muted)', fontSize: 12 }}>LKR {money(r.price)}</div></div>
+                  <div><div style={{ fontWeight: 600 }}>{r.name}</div><div style={{ color: 'var(--muted-fg)', fontSize: 12 }}>LKR {money(r.price)}</div></div>
                 </div>
               ))}
             </div>
@@ -84,6 +84,7 @@ export default function SaleForm({
         {mode === 'new' && method === 'Cash' && (
           <label style={{ display: 'flex', gap: 10, alignItems: 'center', textTransform: 'none', letterSpacing: 0, fontFamily: 'inherit', fontSize: 13, color: 'var(--ink)' }}>
             <input type="checkbox" name="sync_site" defaultChecked style={{ width: 'auto' }} /> Also create this order on clickmart.lk, give the customer a website account and email them the order (if no email is entered, shop@clickmart.lk is used)
+          <label style={{ display: 'flex', gap: 10, alignItems: 'center', textTransform: 'none', letterSpacing: 0, fontFamily: 'inherit', fontSize: 13, color: 'var(--foreground)' }}>
           </label>
         )}
       </div>

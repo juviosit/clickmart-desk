@@ -51,7 +51,7 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
           </tbody></table>
           <form action={generatePayout} style={{ marginTop: 14 }}>
             <input type="hidden" name="from" value={from} /><input type="hidden" name="to" value={to} />
-            <label style={{ display: 'flex', gap: 10, alignItems: 'center', textTransform: 'none', letterSpacing: 0, fontFamily: 'inherit', fontSize: 13, color: 'var(--ink)' }}>
+            <label style={{ display: 'flex', gap: 10, alignItems: 'center', textTransform: 'none', letterSpacing: 0, fontFamily: 'inherit', fontSize: 13, color: 'var(--foreground)' }}>
               <input type="checkbox" name="lines" style={{ width: 'auto' }} /> Include order-by-order lines in the PDF
             </label>
             <button className="btn" style={{ marginTop: 12 }}>Generate payout PDF</button>
